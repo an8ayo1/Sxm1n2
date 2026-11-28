@@ -52,7 +52,7 @@ struct RootView: View {
                     case .font: FontPickerView(path: $path)
                     case .style: StylePickerView(path: $path)
                     case .result: ResultView(path: $path)
-                    case .video: VideoView()
+                    case .video: VideoView(path: $path)
                     }
                 }
         }

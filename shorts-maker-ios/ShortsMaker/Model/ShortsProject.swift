@@ -34,6 +34,19 @@ final class ShortsProject {
     var errorMessage: String?
     private var scriptSignature = ""
 
+    /// 새 영상을 만들 때 주제와 대본만 비워요. 분량, 글씨체, 그림체, 목소리는 그대로 둬요.
+    func startOver() {
+        topic = ""
+        angle = nil
+        useCustomAngle = false
+        customAngle = ""
+        title = ""
+        scenes = []
+        errorMessage = nil
+        voiceFellBack = false
+        scriptSignature = ""
+    }
+
     var trimmedTopic: String { topic.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var angleText: String {

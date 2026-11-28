@@ -6,6 +6,7 @@ import SwiftUI
 struct VideoView: View {
     @Environment(ShortsProject.self) private var project
     @Environment(APIClient.self) private var api
+    @Binding var path: [Step]
     @State private var finishedSteps = 0
     @State private var videoURL: URL?
     @State private var player: AVPlayer?
@@ -67,6 +68,13 @@ struct VideoView: View {
             if let url = videoURL {
                 Section {
                     ShareLink(item: url) { Label("다른 앱으로 공유", systemImage: "square.and.arrow.up") }
+                    Button {
+                        player?.pause()
+                        project.startOver()
+                        path = []
+                    } label: {
+                        Label("새 영상 만들기", systemImage: "plus.circle")
+                    }
                 } footer: {
                     if case let .failed(message) = saveState {
                         Text(message).foregroundStyle(.red)
