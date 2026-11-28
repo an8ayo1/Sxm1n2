@@ -24,6 +24,9 @@ final class APIClient {
         var errorDescription: String? { message }
     }
 
+    /// 서버가 실패했을 때 보내는 {"error": "..."} 형식
+    struct ServerError: Decodable { let error: String }
+
     static let serverKey = "serverURL"
 
     var status = Status()
@@ -89,8 +92,7 @@ final class APIClient {
         let (data, response) = try await URLSession.shared.data(for: req)
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard code == 200 else {
-            struct E: Decodable { let error: String }
-            let msg = (try? JSONDecoder().decode(E.self, from: data))?.error ?? "요청이 실패했어요 (\(code))"
+            let msg = (try? JSONDecoder().decode(ServerError.self, from: data))?.error ?? "요청이 실패했어요 (\(code))"
             throw APIError(message: msg)
         }
         return try JSONDecoder().decode(T.self, from: data)
