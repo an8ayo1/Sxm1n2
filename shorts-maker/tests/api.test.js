@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 
 delete process.env.ANTHROPIC_API_KEY;
 delete process.env.OPENAI_API_KEY;
+delete process.env.CLOUDFLARE_ACCOUNT_ID;
+delete process.env.CLOUDFLARE_API_TOKEN;
 const { makeAngles } = await import("../api/angles.js");
 const { makeScript } = await import("../api/script.js");
 const { makeImage } = await import("../api/image.js");
@@ -45,4 +47,43 @@ test("핸들러는 POST만 받고 에러를 JSON으로 돌려준다", async () =
   await angles({ method: "POST", body: { topic: "" } }, r2);
   assert.equal(r2.code, 400);
   assert.match(r2.body.error, /주제/);
+});
+
+test("Cloudflare가 설정되면 그 그림을 data URL로 돌려준다", async () => {
+  process.env.CLOUDFLARE_ACCOUNT_ID = "acc";
+  process.env.CLOUDFLARE_API_TOKEN = "tok";
+  const realFetch = globalThis.fetch;
+  let called;
+  globalThis.fetch = async (url, opts) => {
+    called = { url, auth: opts.headers.authorization, body: JSON.parse(opts.body) };
+    return new Response(JSON.stringify({ success: true, result: { image: "QUJD" } }), { status: 200 });
+  };
+  try {
+    const r = await makeImage({ prompt: "a cat on a sofa", style: "사진" });
+    assert.equal(r.image, "data:image/jpeg;base64,QUJD");
+    assert.match(called.url, /accounts\/acc\/ai\/run\/@cf\//);
+    assert.equal(called.auth, "Bearer tok");
+    assert.match(called.body.prompt, /a cat on a sofa/);
+    const res = fakeRes();
+    health({}, res);
+    assert.equal(res.body.image, true);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.CLOUDFLARE_ACCOUNT_ID;
+    delete process.env.CLOUDFLARE_API_TOKEN;
+  }
+});
+
+test("Cloudflare 무료량이 끝나면 429로 알려준다", async () => {
+  process.env.CLOUDFLARE_ACCOUNT_ID = "acc";
+  process.env.CLOUDFLARE_API_TOKEN = "tok";
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ success: false, errors: [{ message: "daily free allocation of neurons exceeded" }] }), { status: 429 });
+  try {
+    await assert.rejects(makeImage({ prompt: "x", style: "y" }), (e) => e.status === 429);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.CLOUDFLARE_ACCOUNT_ID;
+    delete process.env.CLOUDFLARE_API_TOKEN;
+  }
 });

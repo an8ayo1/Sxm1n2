@@ -19,7 +19,7 @@ shorts-maker/
 │  ├─ health.js        어떤 AI 키가 연결됐는지 확인
 │  ├─ angles.js        주제 → 구체화 보기 4개 (Claude)
 │  ├─ script.js        장면별 대사·자막·이미지 설명 (Claude)
-│  ├─ image.js         장면 이미지 생성 (OpenAI 이미지 모델)
+│  ├─ image.js         장면 이미지 생성 (Cloudflare 무료 AI 또는 OpenAI)
 │  └─ _claude.js       Claude 호출 공통 코드
 ├─ server.js           내 컴퓨터에서 실행하는 작은 서버
 └─ tests/              키 없이 돌리는 기본 검사
@@ -30,12 +30,15 @@ shorts-maker/
 | 이름 | 용도 | 발급처 |
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | 구체화 보기, 대본 | https://console.anthropic.com |
-| `OPENAI_API_KEY` | 장면 이미지 (없으면 예시 그림으로 대신 보여줘요) | https://platform.openai.com |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | 장면 이미지 (하루 무료량 안에서 무료, 먼저 사용) | https://dash.cloudflare.com → AI → Workers AI |
+| `OPENAI_API_KEY` | 장면 이미지 (유료, Cloudflare가 없을 때 사용) | https://platform.openai.com |
 
 키가 하나도 없어도 앱은 열려요. 그때는 샘플 대본과 예시 그림으로 흐름만 보여줘요.
 키는 코드나 채팅에 붙여넣지 말고 아래처럼 `.env` 파일이나 Vercel 설정에만 넣어주세요.
 
-선택 설정: `CLAUDE_MODEL` (기본 `claude-opus-5-5`), `IMAGE_MODEL` (기본 `gpt-image-2`).
+선택 설정: `CLAUDE_MODEL` (기본 `claude-opus-5-5`), `IMAGE_MODEL` (기본 `gpt-image-2`), `CF_IMAGE_MODEL` (기본 `@cf/black-forest-labs/flux-1-schnell`).
+
+이미지 키가 하나도 없으면 예시 그림으로 대신 보여줘요.
 
 ## 내 컴퓨터에서 실행하기
 
@@ -52,7 +55,7 @@ npm start              # http://localhost:3000 을 열면 돼요
 
 1. https://vercel.com 에 GitHub 계정으로 가입해요.
 2. **Add New → Project**에서 `Sxm1n2` 저장소를 고르고, **Root Directory**를 `shorts-maker`로 바꿔요.
-3. **Environment Variables**에 `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`를 넣고 **Deploy**를 눌러요.
+3. **Environment Variables**에 `ANTHROPIC_API_KEY`와 이미지 키(`CLOUDFLARE_ACCOUNT_ID`·`CLOUDFLARE_API_TOKEN` 또는 `OPENAI_API_KEY`)를 넣고 **Deploy**를 눌러요.
 4. 나온 주소를 폰에서 열고, 공유 버튼 → **홈 화면에 추가**를 누르면 앱처럼 쓸 수 있어요.
 
 ## 검사 실행
