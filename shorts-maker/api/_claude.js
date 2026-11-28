@@ -35,6 +35,44 @@ export async function askJson({ system, prompt, schema, maxTokens = 4000 }) {
   return JSON.parse(text);
 }
 
+/**
+ * 주제의 최신 소식을 웹에서 찾아 짧은 메모로 돌려줘요. 실패하거나 꺼져 있으면 빈 문자열이라
+ * 호출한 쪽은 검색 없이 그대로 진행해요. (검색 결과 출처 표기와 JSON 형식 출력은 같이 못 써서 두 단계로 나눠요.)
+ */
+export async function researchTopic(topic) {
+  if (process.env.WEB_SEARCH === "off") return "";
+  try {
+    const messages = [{
+      role: "user",
+      content: `쇼츠 주제: ${topic}\n\n이 주제와 관련된 최신 소식과 핵심 사실을 웹에서 찾아서, 한국어 메모로 정리해 줘.`,
+    }];
+    let response;
+    // 서버 쪽 검색이 길어지면 pause_turn으로 멈춰요. 이어서 보내면 계속해요.
+    for (let i = 0; i < 3; i++) {
+      response = await getClient().beta.messages.create({
+        model: MODEL,
+        max_tokens: 2000,
+        output_config: { effort: "low" },
+        system:
+          "너는 쇼츠 기획자를 돕는 리서처야. 웹 검색으로 주제의 최신 상황을 확인해. " +
+          "오늘 날짜는 " + new Date().toISOString().slice(0, 10) + "이야. " +
+          "결과는 800자 이내 불릿 메모로: 확인된 사실, 날짜, 아직 검증 중이거나 논쟁 중인 부분을 구분해서 써. " +
+          "확실하지 않은 내용을 확정된 것처럼 쓰지 마. 검색 결과가 없으면 '없음'이라고만 써.",
+        tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 3 }],
+        messages,
+      });
+      if (response.stop_reason !== "pause_turn") break;
+      messages.push({ role: "assistant", content: response.content });
+    }
+    const text = response.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
+    return text === "없음" ? "" : text.slice(0, 1500);
+  } catch (e) {
+    if (e.status === 503) throw e; // 키가 없는 건 검색 문제가 아니라 설정 문제예요.
+    console.error("web search failed:", e?.message || e);
+    return "";
+  }
+}
+
 /** 모든 API 핸들러를 같은 방식으로 감싸요: POST만 받고, 에러는 JSON으로 돌려줘요. */
 export function handler(fn) {
   return async (req, res) => {
