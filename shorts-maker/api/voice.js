@@ -41,7 +41,7 @@ async function googleVoice(text, body) {
 // Fish Audio. 목소리는 FISH_VOICE_ID(사이트에서 고른 목소리의 ID)로 정해요. 없으면 기본 목소리예요.
 async function fishVoice(text, body) {
   const speed = Math.min(Math.max(Number(body.speed) || 1, 0.5), 2);
-  const payload = { text, format: "mp3", mp3_bitrate: 128, prosody: { speed }, latency: "normal" };
+  const payload = { text, format: "mp3", mp3_bitrate: 128, prosody: { speed }, latency: "normal", language: "ko" };
   if (process.env.FISH_VOICE_ID) payload.reference_id = process.env.FISH_VOICE_ID;
   const r = await fetch("https://api.fish.audio/v1/tts", {
     method: "POST",
@@ -56,6 +56,7 @@ async function fishVoice(text, body) {
     const detail = (await r.text().catch(() => "")).slice(0, 120);
     if (r.status === 402) throw httpError(402, "Fish Audio 충전 잔액이 부족해요. 충전해 주세요.");
     if (r.status === 429) throw httpError(429, "음성 요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요.");
+    if (r.status === 503) throw httpError(503, "Fish Audio 서버가 잠시 바빠요. 다시 시도해 주세요.");
     if (r.status === 401 || r.status === 403) throw httpError(502, "Fish Audio 키가 맞지 않아요.");
     throw httpError(502, `Fish Audio에서 음성을 받지 못했어요. (${r.status} ${detail})`);
   }
