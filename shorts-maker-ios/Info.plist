@@ -8,5 +8,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<!-- 만든 영상을 사진 앱에 저장할 때 보여주는 안내 문구예요. -->
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>완성한 쇼츠 영상을 사진 앱에 저장하기 위해 필요해요.</string>
 </dict>
 </plist>
