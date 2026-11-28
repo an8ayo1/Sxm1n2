@@ -71,7 +71,7 @@ struct VideoView: View {
                     if case let .failed(message) = saveState {
                         Text(message).foregroundStyle(.red)
                     } else {
-                        Text(api.status.voice ? "음성은 AI 음성이에요." : "음성은 아이폰에 들어 있는 기본 한국어 음성이에요.")
+                        Text(api.status.voice ? (project.voiceFellBack ? "AI 음성을 받지 못한 장면은 아이폰 기본 음성으로 대신했어요. 충전 잔액이나 서버 상태를 확인해 주세요." : "음성은 AI 음성이에요.") : "음성은 아이폰에 들어 있는 기본 한국어 음성이에요.")
                     }
                 }
             }

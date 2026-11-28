@@ -24,6 +24,7 @@ final class ShortsProject {
     var fontID = "bhs"
     var styleID = "photo"
     var customStyle = ""
+    var voiceFellBack = false   // AI 음성을 못 받아 기본 음성으로 대신했는지
     var voiceID: String?   // 고른 AI 목소리(없으면 서버 기본 목소리)
 
     var angleCache: [String: [String]] = [:]

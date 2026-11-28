@@ -40,11 +40,13 @@ final class VideoExporter {
 
         // 1. 음성
         var audio: [(URL, Double)?] = []
+        project.voiceFellBack = false
         for (i, scene) in project.scenes.enumerated() {
             // 서버에 AI 음성이 있으면 그걸 쓰고, 실패하면 아이폰 기본 음성으로 대신해요.
             if api.status.voice, let ai = await aiVoice(scene.narration, index: i, api: api, voiceID: project.voiceID) {
                 audio.append(ai)
             } else {
+                if api.status.voice { project.voiceFellBack = true }
                 let url = tempDir.appendingPathComponent("voice\(i).caf")
                 audio.append(await synthesize(scene.narration, to: url))
             }

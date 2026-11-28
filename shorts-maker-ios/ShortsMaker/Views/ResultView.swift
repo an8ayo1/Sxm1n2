@@ -84,7 +84,7 @@ private struct VoicePicker: View {
     @Environment(APIClient.self) private var api
     @State private var player: AVAudioPlayer?
     @State private var loading = false
-    @State private var failed = false
+    @State private var failed: String?
 
     var body: some View {
         @Bindable var project = project
@@ -100,14 +100,14 @@ private struct VoicePicker: View {
             }
         }
         .disabled(loading)
-        if failed {
-            Text("미리듣기를 하지 못했어요. 잠시 뒤 다시 눌러 주세요.").font(.footnote).foregroundStyle(.red)
+        if let failed {
+            Text(failed).font(.footnote).foregroundStyle(.red)
         }
     }
 
     private func preview() async {
         loading = true
-        failed = false
+        failed = nil
         defer { loading = false }
         do {
             let data = try await api.voice(text: "안녕하세요. 이 목소리로 영상을 읽어 드릴게요.", speed: 0.95, voiceID: project.voiceID)
@@ -116,7 +116,7 @@ private struct VoicePicker: View {
             player = p
             p.play()
         } catch {
-            failed = true
+            failed = error.localizedDescription
         }
     }
 }
