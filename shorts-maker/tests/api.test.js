@@ -87,3 +87,18 @@ test("Cloudflare 무료량이 끝나면 429로 알려준다", async () => {
     delete process.env.CLOUDFLARE_API_TOKEN;
   }
 });
+
+test("WEB_SEARCH=off면 검색 없이 빈 메모를 돌려준다", async () => {
+  process.env.WEB_SEARCH = "off";
+  try {
+    const { researchTopic } = await import("../api/_claude.js");
+    assert.equal(await researchTopic("아무 주제"), "");
+  } finally {
+    delete process.env.WEB_SEARCH;
+  }
+});
+
+test("키가 없으면 검색 단계에서도 503을 그대로 알려준다", async () => {
+  const { researchTopic } = await import("../api/_claude.js");
+  await assert.rejects(researchTopic("아무 주제"), (e) => e.status === 503);
+});
