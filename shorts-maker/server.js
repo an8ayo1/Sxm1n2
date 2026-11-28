@@ -14,6 +14,7 @@ const routes = {
   angles: (await import("./api/angles.js")).default,
   script: (await import("./api/script.js")).default,
   image: (await import("./api/image.js")).default,
+  voice: (await import("./api/voice.js")).default,
 };
 const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" };
 

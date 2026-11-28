@@ -6,6 +6,7 @@ delete process.env.ANTHROPIC_API_KEY;
 delete process.env.OPENAI_API_KEY;
 delete process.env.CLOUDFLARE_ACCOUNT_ID;
 delete process.env.CLOUDFLARE_API_TOKEN;
+delete process.env.GOOGLE_TTS_API_KEY;
 const { makeAngles } = await import("../api/angles.js");
 const { makeScript } = await import("../api/script.js");
 const { makeImage } = await import("../api/image.js");
@@ -22,7 +23,7 @@ function fakeRes() {
 test("health는 키 값 없이 연결 여부만 알려준다", () => {
   const res = fakeRes();
   health({}, res);
-  assert.deepEqual(res.body, { ai: false, image: false });
+  assert.deepEqual(res.body, { ai: false, image: false, voice: false });
 });
 
 test("빈 주제는 400", async () => {
@@ -126,5 +127,32 @@ test("search가 꺼져 있으면 도구를 보내지 않는다", async () => {
     mod.__setClientForTest(undefined);
     delete process.env.ANTHROPIC_API_KEY;
     delete process.env.WEB_SEARCH;
+  }
+});
+
+test("음성 키가 없으면 503", async () => {
+  const { makeVoice } = await import("../api/voice.js");
+  await assert.rejects(makeVoice({ text: "안녕하세요" }), (e) => e.status === 503);
+});
+
+test("Google 음성 요청을 보내고 base64 mp3를 돌려준다", async () => {
+  process.env.GOOGLE_TTS_API_KEY = "k";
+  const { makeVoice } = await import("../api/voice.js");
+  const realFetch = globalThis.fetch;
+  let sent;
+  globalThis.fetch = async (url, opts) => {
+    sent = { url, key: opts.headers["x-goog-api-key"], body: JSON.parse(opts.body) };
+    return new Response(JSON.stringify({ audioContent: "QUJD" }), { status: 200 });
+  };
+  try {
+    assert.deepEqual(await makeVoice({ text: "안녕하세요", voice: "male", speed: 5 }), { audio: "QUJD", format: "mp3" });
+    assert.match(sent.url, /texttospeech\.googleapis\.com\/v1\/text:synthesize/);
+    assert.equal(sent.key, "k");
+    assert.equal(sent.body.voice.name, "ko-KR-Chirp3-HD-Charon");
+    assert.equal(sent.body.audioConfig.speakingRate, 1.3);
+    await assert.rejects(makeVoice({ text: "  " }), (e) => e.status === 400);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.GOOGLE_TTS_API_KEY;
   }
 });

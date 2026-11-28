@@ -5,6 +5,7 @@ import SwiftUI
 /// 모두 아이폰 안에서 처리해요. (음성은 기기에 들어 있는 한국어 음성을 써요.)
 struct VideoView: View {
     @Environment(ShortsProject.self) private var project
+    @Environment(APIClient.self) private var api
     @State private var finishedSteps = 0
     @State private var videoURL: URL?
     @State private var player: AVPlayer?
@@ -70,7 +71,7 @@ struct VideoView: View {
                     if case let .failed(message) = saveState {
                         Text(message).foregroundStyle(.red)
                     } else {
-                        Text("음성은 아이폰에 들어 있는 한국어 음성이에요. 목소리 선택은 곧 추가할게요.")
+                        Text(api.status.voice ? "음성은 Google AI 음성(Chirp 3 HD)이에요." : "음성은 아이폰에 들어 있는 기본 한국어 음성이에요.")
                     }
                 }
             }
@@ -111,7 +112,7 @@ struct VideoView: View {
         finishedSteps = 0
         saveState = .idle
         do {
-            let url = try await VideoExporter().export(project: project) { finishedSteps = $0 }
+            let url = try await VideoExporter().export(project: project, api: api) { finishedSteps = $0 }
             try? AVAudioSession.sharedInstance().setCategory(.playback)   // 무음 모드여도 소리가 나요
             let p = AVPlayer(url: url)
             videoURL = url
