@@ -4,6 +4,10 @@ import Anthropic from "@anthropic-ai/sdk";
 export const MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-5";
 
 let client;
+/** 테스트에서 가짜 클라이언트를 끼워 넣을 때만 써요. */
+export function __setClientForTest(c) {
+  client = c;
+}
 function getClient() {
   if (!process.env.ANTHROPIC_API_KEY) throw httpError(503, "ANTHROPIC_API_KEY가 설정되지 않았어요.");
   client ??= new Anthropic();
@@ -16,60 +20,45 @@ export function httpError(status, message) {
   return e;
 }
 
-/** Claude에게 JSON 스키마에 맞는 답을 받아요. */
-export async function askJson({ system, prompt, schema, maxTokens = 4000 }) {
-  const response = await getClient().beta.messages.create({
-    model: MODEL,
-    max_tokens: maxTokens,
-    // 안전 필터가 거절하면 서버가 다른 모델로 한 번 더 시도해요.
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    output_config: { effort: "low", format: { type: "json_schema", schema } },
-    system,
-    messages: [{ role: "user", content: prompt }],
-  });
+/**
+ * Claude에게 JSON 스키마에 맞는 답을 받아요.
+ * search가 true면 웹 검색 도구를 같이 줘요. 검색이 필요한지는 Claude가 스스로 판단해서,
+ * 최신 소식이 아닌 주제는 검색 없이 바로 답해요. (WEB_SEARCH=off 로 끌 수 있어요.)
+ */
+export async function askJson({ system, prompt, schema, maxTokens = 4000, search = false }) {
+  const useSearch = search && process.env.WEB_SEARCH !== "off";
+  const messages = [{ role: "user", content: prompt }];
+  let response;
+  // 서버 쪽 검색이 길어지면 pause_turn으로 멈춰요. 이어서 보내면 계속해요.
+  for (let i = 0; i < 3; i++) {
+    response = await getClient().beta.messages.create({
+      model: MODEL,
+      max_tokens: maxTokens,
+      // 안전 필터가 거절하면 서버가 다른 모델로 한 번 더 시도해요.
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: { effort: "low", format: { type: "json_schema", schema } },
+      system: useSearch
+        ? system +
+          " 주제가 최근 뉴스나 요즘 일어난 일, 최신 수치와 관련 있어 보이면 웹 검색으로 먼저 확인하고, " +
+          "네가 아는 것보다 검색 결과를 우선해. 검증 중이거나 논쟁 중인 내용은 확정된 것처럼 쓰지 말고 '발표했다', '검토 중이다'처럼 정확히 써. " +
+          "최신 정보가 필요 없는 주제는 검색하지 말고 바로 답해."
+        : system,
+      ...(useSearch ? { tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 3 }] } : {}),
+      messages,
+    });
+    if (response.stop_reason !== "pause_turn") break;
+    messages.push({ role: "assistant", content: response.content });
+  }
   if (response.stop_reason === "refusal") throw httpError(422, "이 주제로는 만들 수 없어요. 다른 주제를 입력해 주세요.");
   if (response.stop_reason === "max_tokens") throw httpError(502, "대본이 너무 길어져서 중간에 끊겼어요. 다시 시도해 주세요.");
-  const text = response.content.find((b) => b.type === "text")?.text;
+  // 검색을 쓰면 검색 전 설명 글이 앞에 붙을 수 있어서, JSON이 들어 있는 마지막 글 블록을 읽어요.
+  const text = response.content.filter((b) => b.type === "text").at(-1)?.text;
   if (!text) throw httpError(502, "AI가 빈 답을 보냈어요. 다시 시도해 주세요.");
-  return JSON.parse(text);
-}
-
-/**
- * 주제의 최신 소식을 웹에서 찾아 짧은 메모로 돌려줘요. 실패하거나 꺼져 있으면 빈 문자열이라
- * 호출한 쪽은 검색 없이 그대로 진행해요. (검색 결과 출처 표기와 JSON 형식 출력은 같이 못 써서 두 단계로 나눠요.)
- */
-export async function researchTopic(topic) {
-  if (process.env.WEB_SEARCH === "off") return "";
   try {
-    const messages = [{
-      role: "user",
-      content: `쇼츠 주제: ${topic}\n\n이 주제와 관련된 최신 소식과 핵심 사실을 웹에서 찾아서, 한국어 메모로 정리해 줘.`,
-    }];
-    let response;
-    // 서버 쪽 검색이 길어지면 pause_turn으로 멈춰요. 이어서 보내면 계속해요.
-    for (let i = 0; i < 3; i++) {
-      response = await getClient().beta.messages.create({
-        model: MODEL,
-        max_tokens: 2000,
-        output_config: { effort: "low" },
-        system:
-          "너는 쇼츠 기획자를 돕는 리서처야. 웹 검색으로 주제의 최신 상황을 확인해. " +
-          "오늘 날짜는 " + new Date().toISOString().slice(0, 10) + "이야. " +
-          "결과는 800자 이내 불릿 메모로: 확인된 사실, 날짜, 아직 검증 중이거나 논쟁 중인 부분을 구분해서 써. " +
-          "확실하지 않은 내용을 확정된 것처럼 쓰지 마. 검색 결과가 없으면 '없음'이라고만 써.",
-        tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 3 }],
-        messages,
-      });
-      if (response.stop_reason !== "pause_turn") break;
-      messages.push({ role: "assistant", content: response.content });
-    }
-    const text = response.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
-    return text === "없음" ? "" : text.slice(0, 1500);
-  } catch (e) {
-    if (e.status === 503) throw e; // 키가 없는 건 검색 문제가 아니라 설정 문제예요.
-    console.error("web search failed:", e?.message || e);
-    return "";
+    return JSON.parse(text);
+  } catch {
+    throw httpError(502, "AI 답을 읽지 못했어요. 다시 시도해 주세요.");
   }
 }
 
