@@ -7,6 +7,7 @@ delete process.env.OPENAI_API_KEY;
 delete process.env.CLOUDFLARE_ACCOUNT_ID;
 delete process.env.CLOUDFLARE_API_TOKEN;
 delete process.env.GOOGLE_TTS_API_KEY;
+delete process.env.FISH_API_KEY;
 const { makeAngles } = await import("../api/angles.js");
 const { makeScript } = await import("../api/script.js");
 const { makeImage } = await import("../api/image.js");
@@ -154,5 +155,46 @@ test("Google 음성 요청을 보내고 base64 mp3를 돌려준다", async () =>
   } finally {
     globalThis.fetch = realFetch;
     delete process.env.GOOGLE_TTS_API_KEY;
+  }
+});
+
+test("FISH_API_KEY가 있으면 Fish Audio를 먼저 쓰고 mp3를 base64로 돌려준다", async () => {
+  process.env.FISH_API_KEY = "fk";
+  process.env.GOOGLE_TTS_API_KEY = "gk";
+  process.env.FISH_VOICE_ID = "voice123";
+  const { makeVoice } = await import("../api/voice.js");
+  const realFetch = globalThis.fetch;
+  let sent;
+  globalThis.fetch = async (url, opts) => {
+    sent = { url, headers: opts.headers, body: JSON.parse(opts.body) };
+    return new Response(new Uint8Array(300).fill(7), { status: 200 });
+  };
+  try {
+    const out = await makeVoice({ text: "안녕하세요", speed: 0.95 });
+    assert.equal(out.format, "mp3");
+    assert.equal(Buffer.from(out.audio, "base64").length, 300);
+    assert.equal(sent.url, "https://api.fish.audio/v1/tts");
+    assert.equal(sent.headers.authorization, "Bearer fk");
+    assert.equal(sent.body.reference_id, "voice123");
+    assert.equal(sent.body.format, "mp3");
+    assert.equal(sent.body.prosody.speed, 0.95);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.FISH_API_KEY;
+    delete process.env.GOOGLE_TTS_API_KEY;
+    delete process.env.FISH_VOICE_ID;
+  }
+});
+
+test("Fish Audio 잔액이 없으면 402로 알려준다", async () => {
+  process.env.FISH_API_KEY = "fk";
+  const { makeVoice } = await import("../api/voice.js");
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("payment required", { status: 402 });
+  try {
+    await assert.rejects(makeVoice({ text: "안녕" }), (e) => e.status === 402);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.FISH_API_KEY;
   }
 });

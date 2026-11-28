@@ -1,8 +1,11 @@
-// 대사 한 줄을 AI 음성(mp3)으로 읽어줘요. Google Cloud Text-to-Speech (Chirp 3 HD, 한국어).
-// GOOGLE_TTS_API_KEY가 없으면 앱이 아이폰 기본 음성으로 대신해요.
+// 대사 한 줄을 AI 음성(mp3)으로 읽어줘요.
+// FISH_API_KEY가 있으면 Fish Audio(유료 충전식, 상업 이용 가능)를, 없고 GOOGLE_TTS_API_KEY가 있으면 Google Cloud
+// Text-to-Speech(Chirp 3 HD)를 써요. 둘 다 없으면 앱이 아이폰 기본 음성으로 대신해요.
 import { handler, clean, httpError } from "./_claude.js";
 
-export const hasVoice = () => !!process.env.GOOGLE_TTS_API_KEY;
+export const hasFish = () => !!process.env.FISH_API_KEY;
+export const hasGoogle = () => !!process.env.GOOGLE_TTS_API_KEY;
+export const hasVoice = () => hasFish() || hasGoogle();
 
 // 한국어 Chirp 3 HD 목소리. 이름은 Google 목소리 목록에 있는 것만 써요.
 export const VOICES = {
@@ -10,10 +13,7 @@ export const VOICES = {
   male: "ko-KR-Chirp3-HD-Charon",
 };
 
-export async function makeVoice(body) {
-  if (!hasVoice()) throw httpError(503, "GOOGLE_TTS_API_KEY가 설정되지 않았어요.");
-  const text = clean(body.text, 500);
-  if (!text) throw httpError(400, "읽을 대사가 비어 있어요.");
+async function googleVoice(text, body) {
   const name = process.env.GOOGLE_TTS_VOICE || VOICES[body.voice] || VOICES.female;
   const speed = Math.min(Math.max(Number(body.speed) || 1, 0.7), 1.3);
 
@@ -36,6 +36,39 @@ export async function makeVoice(body) {
   }
   if (!j.audioContent) throw httpError(502, "음성을 받지 못했어요. 다시 시도해 주세요.");
   return { audio: j.audioContent, format: "mp3" };   // audio는 base64
+}
+
+// Fish Audio. 목소리는 FISH_VOICE_ID(사이트에서 고른 목소리의 ID)로 정해요. 없으면 기본 목소리예요.
+async function fishVoice(text, body) {
+  const speed = Math.min(Math.max(Number(body.speed) || 1, 0.5), 2);
+  const payload = { text, format: "mp3", mp3_bitrate: 128, prosody: { speed }, latency: "normal" };
+  if (process.env.FISH_VOICE_ID) payload.reference_id = process.env.FISH_VOICE_ID;
+  const r = await fetch("https://api.fish.audio/v1/tts", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${process.env.FISH_API_KEY}`,
+      "content-type": "application/json",
+      model: process.env.FISH_MODEL || "s2.1-pro",
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!r.ok) {
+    const detail = (await r.text().catch(() => "")).slice(0, 120);
+    if (r.status === 402) throw httpError(402, "Fish Audio 충전 잔액이 부족해요. 충전해 주세요.");
+    if (r.status === 429) throw httpError(429, "음성 요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요.");
+    if (r.status === 401 || r.status === 403) throw httpError(502, "Fish Audio 키가 맞지 않아요.");
+    throw httpError(502, `Fish Audio에서 음성을 받지 못했어요. (${r.status} ${detail})`);
+  }
+  const bytes = Buffer.from(await r.arrayBuffer());
+  if (bytes.length < 100) throw httpError(502, "음성을 받지 못했어요. 다시 시도해 주세요.");
+  return { audio: bytes.toString("base64"), format: "mp3" };
+}
+
+export async function makeVoice(body) {
+  if (!hasVoice()) throw httpError(503, "AI 음성 키(FISH_API_KEY 또는 GOOGLE_TTS_API_KEY)가 설정되지 않았어요.");
+  const text = clean(body.text, 500);
+  if (!text) throw httpError(400, "읽을 대사가 비어 있어요.");
+  return hasFish() ? fishVoice(text, body) : googleVoice(text, body);
 }
 
 export default handler(makeVoice);

@@ -71,7 +71,7 @@ struct VideoView: View {
                     if case let .failed(message) = saveState {
                         Text(message).foregroundStyle(.red)
                     } else {
-                        Text(api.status.voice ? "음성은 Google AI 음성(Chirp 3 HD)이에요." : "음성은 아이폰에 들어 있는 기본 한국어 음성이에요.")
+                        Text(api.status.voice ? "음성은 AI 음성이에요." : "음성은 아이폰에 들어 있는 기본 한국어 음성이에요.")
                     }
                 }
             }
