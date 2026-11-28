@@ -5,4 +5,5 @@
 | 폴더 | 프로젝트 | 종류 |
 | --- | --- | --- |
 | [`sketch-racer-3d/`](sketch-racer-3d/) | Sketch Racer: Han River Run | Python 3D 레이싱 게임 |
-| [`shorts-maker/`](shorts-maker/) | 숏폼 메이커 | 쇼츠 대본·장면 이미지를 만드는 웹앱 |
+| [`shorts-maker/`](shorts-maker/) | 숏폼 메이커 | 쇼츠 대본·장면 이미지를 만드는 웹앱 (AI 서버 포함) |
+| [`shorts-maker-ios/`](shorts-maker-ios/) | 숏폼 메이커 iOS | 같은 기능의 아이폰 앱 (SwiftUI, 웹앱 서버 사용) |
