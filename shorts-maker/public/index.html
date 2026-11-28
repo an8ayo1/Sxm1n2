@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="숏폼 메이커">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>숏폼 메이커</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Gowun+Batang:wght@700&family=Nanum+Brush+Script&family=Gaegu:wght@700&family=Yeon+Sung&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+/* Layout: iOS-style screen. Translucent nav bar, large title, inset grouped lists, one filled button pinned at the bottom */
+:root{
+  --bg:#f2f2f7; --cell:#ffffff; --label:#000000; --label2:rgba(60,60,67,.6); --label3:rgba(60,60,67,.3);
+  --sep:rgba(60,60,67,.29); --fill:rgba(118,118,128,.12); --tint:#007aff; --tint-ink:#ffffff; --bar:rgba(249,249,249,.82);
+  --ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#000000; --cell:#1c1c1e; --label:#ffffff; --label2:rgba(235,235,245,.6); --label3:rgba(235,235,245,.3);
+  --sep:rgba(84,84,88,.65); --fill:rgba(118,118,128,.24); --tint:#0a84ff; --tint-ink:#ffffff; --bar:rgba(22,22,24,.82); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#000000; --cell:#1c1c1e; --label:#ffffff; --label2:rgba(235,235,245,.6); --label3:rgba(235,235,245,.3);
+  --sep:rgba(84,84,88,.65); --fill:rgba(118,118,128,.24); --tint:#0a84ff; --tint-ink:#ffffff; --bar:rgba(22,22,24,.82); color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{padding-top:env(safe-area-inset-top,0px)}
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--label);font-family:var(--ui);font-size:17px;line-height:1.35;letter-spacing:-.2px;word-break:keep-all}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bar)}
+button{font:inherit;color:inherit}
+.wrap{max-width:480px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep)}
+.nav .wrap{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:44px}
+.navback{all:unset;cursor:pointer;color:var(--tint);font-size:17px;display:flex;align-items:center;gap:2px;justify-self:start}
+.navback svg{width:12px;height:20px}
+.navback:focus-visible{outline:2px solid var(--tint);border-radius:6px}
+.navtitle{font-weight:600;font-size:17px}
+.navright{justify-self:end;color:var(--label2);font-size:15px;font-variant-numeric:tabular-nums}
+main.wrap{padding-block:8px 120px;display:flex;flex-direction:column}
+.eyebrow{font-size:13px;color:var(--tint);font-weight:600;margin-top:10px;display:flex;align-items:center;gap:5px}
+.eyebrow svg{width:14px;height:14px}
+h1{font-size:30px;font-weight:700;letter-spacing:.2px;line-height:1.2;margin:4px 0 6px;text-wrap:balance}
+.lead{color:var(--label2);font-size:15px;margin:0 0 22px}
+.sh{font-size:13px;color:var(--label2);text-transform:uppercase;letter-spacing:.2px;margin:0 16px 7px}
+.sf{font-size:13px;color:var(--label2);margin:7px 16px 0}
+.section{margin-bottom:30px}
+.list{background:var(--cell);border-radius:10px;overflow:hidden}
+.row{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;min-height:44px;padding:11px 16px;position:relative;width:100%;box-sizing:border-box}
+.row+.row::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.row:active{background:var(--fill)}
+.row:focus-visible{outline:2px solid var(--tint);outline-offset:-2px}
+.row .t{flex:1;min-width:0}
+.row .s{display:block;font-size:13px;color:var(--label2)}
+.check{flex:none;width:18px;height:18px;color:var(--tint);visibility:hidden}
+.row.sel .check{visibility:visible}
+.chev{flex:none;width:8px;height:13px;color:var(--label3)}
+.field{background:var(--cell);border-radius:10px;padding:0 16px}
+.field input{all:unset;width:100%;height:44px;font-size:17px;color:var(--label)}
+.field input::placeholder{color:var(--label3)}
+.field:focus-within{box-shadow:0 0 0 2px var(--tint)}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);background:var(--fill);border-radius:9px;padding:2px;gap:2px}
+.seg button{all:unset;cursor:pointer;text-align:center;font-size:14px;font-weight:500;padding:7px 0;border-radius:7px}
+.seg button.sel{background:var(--cell);font-weight:600;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
+.seg button:focus-visible{outline:2px solid var(--tint)}
+.badge{font-size:12px;font-weight:600;color:var(--tint);background:color-mix(in srgb,var(--tint) 14%,transparent);padding:2px 7px;border-radius:6px}
+.tiles{display:grid;gap:12px}
+.tiles.c2{grid-template-columns:1fr 1fr}
+.tiles.c3{grid-template-columns:repeat(3,1fr)}
+.tiles.c1{grid-template-columns:1fr;gap:16px}
+.tile .meta{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px}
+.tile .meta .ds{margin-top:2px}
+.fit{flex:none;font-size:12px;color:var(--label2);background:var(--cell);border-radius:6px;padding:3px 8px}
+.tiles.c1 .fontprev{height:110px;background:linear-gradient(160deg,#3a3f52,#14161d)}
+.addbox{aspect-ratio:9/16;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--cell);border:1.5px dashed var(--label3);border-radius:12px;color:var(--tint);font-size:14px;font-weight:600}
+.addbox span{font-size:30px;font-weight:300;line-height:1}
+.stepval{color:var(--label2);font-variant-numeric:tabular-nums}
+.stepper{flex:none;display:flex;align-items:center;background:var(--fill);border-radius:8px;height:32px}
+.stepper button{all:unset;cursor:pointer;width:46px;text-align:center;font-size:22px;line-height:32px}
+.stepper button:disabled{color:var(--label3);cursor:default}
+.stepper button:focus-visible{outline:2px solid var(--tint);border-radius:8px}
+.stepper i{width:1px;height:18px;background:var(--sep)}
+.tile{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:0;position:relative}
+.tile .im{border-radius:12px;overflow:hidden;box-shadow:0 0 0 .5px var(--sep);transition:box-shadow .15s;position:relative}
+.tile.sel .im{box-shadow:0 0 0 3px var(--tint)}
+.tile:focus-visible .im{outline:2px solid var(--tint);outline-offset:3px}
+.tile .nm{font-size:15px;font-weight:600;padding:0 2px}
+.tile .ds{font-size:12px;color:var(--label2);padding:0 2px;margin-top:-4px}
+.tick{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:var(--tint);color:#fff;display:grid;place-items:center;opacity:0;transform:scale(.6);transition:.15s}
+.tick svg{width:12px;height:12px}
+.tile.sel .tick{opacity:1;transform:none}
+.fontprev{background:#1c1c1e;color:#fff;height:96px;display:grid;place-items:center;text-align:center;padding:8px;font-size:21px;line-height:1.25}
+.fontprev em{font-style:normal;color:#ffd60a}
+canvas.thumb{width:100%;aspect-ratio:9/16;display:block;max-width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{all:unset;cursor:pointer;font-size:15px;padding:7px 14px;border-radius:99px;background:var(--cell);color:var(--tint)}
+.chip:active{background:var(--fill)}
+.chip:focus-visible{outline:2px solid var(--tint)}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+.bottom .wrap{padding-top:10px}
+.btn{all:unset;cursor:pointer;display:block;text-align:center;width:100%;box-sizing:border-box;padding:15px;border-radius:14px;font-size:17px;font-weight:600;background:var(--tint);color:var(--tint-ink)}
+.btn:active{opacity:.8}
+.btn:focus-visible{outline:3px solid var(--label);outline-offset:2px}
+.btn[aria-disabled=true]{background:var(--fill);color:var(--label3);cursor:default}
+.scene{display:flex;gap:12px;padding:12px 16px;position:relative;align-items:flex-start}
+.scene+.scene::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.scene .pic{flex:none;width:96px;position:relative;border-radius:8px;overflow:hidden}
+.scene .cap{position:absolute;left:4px;right:4px;bottom:16%;text-align:center;color:#fff;font-size:12px;line-height:1.2;text-shadow:0 0 4px #000,0 0 2px #000}
+.scene .body{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.scene .no{font-size:13px;color:var(--label2);font-variant-numeric:tabular-nums}
+.scene textarea{all:unset;font-size:16px;line-height:1.4;min-height:66px;width:100%;white-space:pre-wrap;word-break:keep-all;box-sizing:border-box;border-radius:6px}
+.scene textarea:focus{background:var(--fill);padding:4px;margin:-4px}
+.link{all:unset;cursor:pointer;color:var(--tint);font-size:15px;align-self:flex-start}
+.link:focus-visible{outline:2px solid var(--tint)}
+.player{position:relative;width:min(100%,280px);margin:0 auto 24px}
+.player canvas{width:100%;aspect-ratio:9/16;border-radius:16px;display:block;background:#000}
+.ppbtn{all:unset;cursor:pointer;position:absolute;right:10px;bottom:10px;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.5);backdrop-filter:blur(10px);display:grid;place-items:center;color:#fff}
+.ppbtn svg{width:14px;height:14px}
+.ppbtn:focus-visible{outline:2px solid #fff}
+.prog{height:4px;background:var(--fill);border-radius:2px;overflow:hidden;margin-bottom:22px}
+.prog div{height:100%;background:var(--tint);width:0;transition:width .35s}
+.pic .picspin{position:absolute;top:6px;left:6px;border-color:rgba(255,255,255,.3);border-top-color:#fff}
+.st .ic{flex:none;width:22px;height:22px;display:grid;place-items:center}
+.st .ic svg{width:18px;height:18px}
+.st.wait{color:var(--label3)}
+.spin{width:18px;height:18px;border-radius:50%;border:2px solid var(--fill);border-top-color:var(--label2);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}.tick{transition:none}}
+@media (max-width:370px){.tiles.c3{grid-template-columns:1fr 1fr}h1{font-size:27px}}
+</style>
+</head>
+<body>
+
+<header class="nav"><div class="wrap">
+  <button class="navback" id="navback" hidden><svg viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 2 10l8 8"/></svg>이전</button>
+  <div class="navtitle" id="navtitle">숏폼 메이커</div>
+  <div class="navright" id="navright"></div>
+</div></header>
+<main class="wrap" id="screen"></main>
+<div class="bottom" id="bottom"><div class="wrap"><button class="btn" id="next">다음</button></div></div>
+
+<script>
+const FONTS=[
+ {id:'bhs',nm:'블랙 한 산스',ds:'아주 굵고 각진 고딕',fit:'정보 · 뉴스 · 꿀팁',css:"'Black Han Sans',sans-serif",w:400,fx:'impact'},
+ {id:'jua',nm:'주아체',ds:'동글동글 귀여운 글씨',fit:'일상 · 먹방 · 반려동물',css:"'Jua',sans-serif",w:400,fx:'cute'},
+ {id:'batang',nm:'고운 바탕',ds:'획 끝이 살아있는 명조',fit:'감성 · 명언 · 책 소개',css:"'Gowun Batang',serif",w:700,fx:'calm'},
+ {id:'brush',nm:'나눔 붓글씨',ds:'먹으로 쓴 붓글씨',fit:'동기부여 · 역사 · 사극',css:"'Nanum Brush Script',cursive",w:400,scale:1.35,fx:'brush'},
+ {id:'gaegu',nm:'개구체',ds:'삐뚤빼뚤 손글씨',fit:'브이로그 · 일기 · 육아',css:"'Gaegu',cursive",w:700,scale:1.1,fx:'hand'},
+ {id:'yeon',nm:'연성체',ds:'옛날 간판 같은 레트로',fit:'옛날 이야기 · 밈 · 예능',css:"'Yeon Sung',cursive",w:400,scale:1.1,fx:'retro'},
+];
+const FX={
+ impact:'color:#fff;text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000,0 3px 0 #000',
+ cute:'color:#fff;text-shadow:-2px -2px 0 #ff6b9a,2px -2px 0 #ff6b9a,-2px 2px 0 #ff6b9a,2px 2px 0 #ff6b9a',
+ calm:'color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.6)',
+ brush:'color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.7)',
+ hand:'color:#ffe066;text-shadow:0 2px 4px rgba(0,0,0,.6)',
+ retro:'color:#ffb347;text-shadow:3px 3px 0 #5b1a00',
+};
+const STYLES=[
+ {id:'photo',nm:'실사 사진',ds:'실제로 찍은 것 같은 사진'},
+ {id:'cine',nm:'시네마틱',ds:'영화 같은 색보정'},
+ {id:'flat',nm:'애니메이션풍',ds:'선명한 색, 굵은 외곽선'},
+ {id:'clay',nm:'3D 클레이',ds:'말랑한 입체감'},
+ {id:'line',nm:'라인 드로잉',ds:'흑백 펜 스케치'},
+];
+const LENGTHS=[{s:15,scenes:3,ds:'한 가지 포인트'},{s:30,scenes:4,ds:'정보형 기본'},{s:45,scenes:5,ds:'스토리 있는 팁'},{s:60,scenes:6,ds:'깊이 있는 설명'}];
+const PRESETS={
+ '직장인 아침 루틴':['출근 전 10분이면 끝나는 루틴','아침잠 많은 사람을 위한 기상 꿀팁','일 잘하는 사람들의 아침 공통점','돈 안 드는 아침 습관 3가지'],
+ '자취 요리':['5분 컷 전자레인지 요리','편의점 재료로 만드는 한 끼','만 원으로 일주일 식단','설거지 거의 없는 요리'],
+ '재테크 기초':['사회초년생 첫 통장 쪼개기','적금과 예금, 뭐가 다를까','소액으로 시작하는 투자 입문','돈이 새는 습관 고치기'],
+};
+const STEPS=['주제','구체화','분량','글씨체','그림체','대본·장면','영상'];
+const S={step:0,topic:'',angle:'',custom:'',len:30,font:'bhs',style:'photo',styleCustom:'',scenes:4,lines:[],seeds:[],caps:null,prompts:null,imgs:[],title:'',angleCache:{},err:'',loading:false};
+/* ---------- drawing ---------- */
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const t=amt<0?0:255,p=Math.abs(amt);r=Math.round(r+(t-r)*p);g=Math.round(g+(t-g)*p);b=Math.round(b+(t-b)*p);return`rgb(${r},${g},${b})`}
+function sceneShapes(i,seed){
+  const R=rng(seed*97+i*13+7);
+  const skies=['#a8dcff','#ffcf8f','#f5a3a0','#34407a','#bfe8d6','#c9b8f0'];
+  const shirts=['#ff5a5f','#2f4bff','#ffb703','#8338ec','#06a77d','#fb8500'];
+  const night=i%6===3;
+  const px=.35+R()*.3, sx=.15+R()*.7;
+  return [
+    {t:'rect',x:0,y:0,w:1,h:1,c:skies[i%6],bg:1},
+    {t:'circle',x:sx,y:.16+R()*.08,r:.09,c:night?'#f4efc8':'#ffd23f'},
+    {t:'ellipse',x:.2,y:.8,rx:.62,ry:.2,c:'#7cc47f'},
+    {t:'ellipse',x:.9,y:.84,rx:.55,ry:.18,c:'#56a463'},
+    {t:'rect',x:0,y:.85,w:1,h:.15,c:'#47885a'},
+    {t:'rrect',x:px-.1,y:.56,w:.2,h:.27,r:.07,c:shirts[(i+seed)%6]},
+    {t:'circle',x:px,y:.5,r:.075,c:'#f2c49b'},
+    {t:'half',x:px,y:.485,r:.078,c:'#3a2a20'},
+    {t:'rrect',x:px+.13,y:.64,w:.09,h:.12,r:.015,c:R()>.5?'#ffffff':'#ffe08a'},
+  ];
+}
+function shapePath(ctx,s,W,H){
+  ctx.beginPath();
+  if(s.t==='rect')ctx.rect(s.x*W,s.y*H,s.w*W,s.h*H);
+  else if(s.t==='circle')ctx.arc(s.x*W,s.y*H,s.r*W,0,Math.PI*2);
+  else if(s.t==='half')ctx.arc(s.x*W,s.y*H,s.r*W,Math.PI,0);
+  else if(s.t==='ellipse')ctx.ellipse(s.x*W,s.y*H,s.rx*W,s.ry*H,0,0,Math.PI*2);
+  else if(s.t==='rrect'){const r=s.r*W;ctx.roundRect?ctx.roundRect(s.x*W,s.y*H,s.w*W,s.h*H,r):ctx.rect(s.x*W,s.y*H,s.w*W,s.h*H)}
+}
+function draw(cv,style,i,seed){
+  const W=cv.width,H=cv.height,ctx=cv.getContext('2d');ctx.save();if(style==='__custom')style='photo';ctx.clearRect(0,0,W,H);
+  const shapes=sceneShapes(i,seed);
+  if(style==='flat'){shapes.forEach(s=>{shapePath(ctx,s,W,H);ctx.fillStyle=s.c;ctx.fill();if(!s.bg){ctx.lineWidth=W*.014;ctx.strokeStyle='#1b1b2a';ctx.stroke()}})}
+  else if(style==='line'){ctx.fillStyle='#fbfaf5';ctx.fillRect(0,0,W,H);ctx.strokeStyle='#222';ctx.lineWidth=W*.009;ctx.lineCap='round';
+    shapes.forEach(s=>{if(s.bg)return;shapePath(ctx,s,W,H);ctx.stroke()});
+    ctx.lineWidth=W*.004;for(let k=0;k<14;k++){const y=H*(.87+k*.009);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}}
+  else if(style==='water'){ctx.fillStyle='#f6efe2';ctx.fillRect(0,0,W,H);const R=rng(seed+i);
+    shapes.forEach(s=>{for(let p=0;p<3;p++){ctx.save();ctx.globalAlpha=s.bg?.28:.34;ctx.filter=`blur(${W*.007}px)`;ctx.translate((R()-.5)*W*.03,(R()-.5)*W*.03);shapePath(ctx,s,W,H);ctx.fillStyle=s.c;ctx.fill();ctx.restore()}});
+    ctx.globalAlpha=.07;for(let k=0;k<400;k++){ctx.fillStyle=R()>.5?'#8a6d4a':'#fff';ctx.fillRect(R()*W,R()*H,1.5,1.5)}}
+  else if(style==='pixel'){const o=document.createElement('canvas');o.width=36;o.height=64;const c=o.getContext('2d');
+    shapes.forEach(s=>{shapePath(c,s,36,64);c.fillStyle=s.c;c.fill()});ctx.imageSmoothingEnabled=false;ctx.drawImage(o,0,0,W,H)}
+  else if(style==='clay'){shapes.forEach(s=>{ctx.save();if(!s.bg){ctx.shadowColor='rgba(0,0,0,.28)';ctx.shadowBlur=W*.04;ctx.shadowOffsetY=W*.02}
+    shapePath(ctx,s,W,H);const cx=(s.x+(s.w||0)*.3)*W,cy=(s.y+(s.h||0)*.3)*H,r=Math.max(W,H)*(s.bg?1:.25);
+    const g=ctx.createRadialGradient(cx-W*.04,cy-W*.04,1,cx,cy,r);g.addColorStop(0,shade(s.c,.45));g.addColorStop(1,shade(s.c,-.25));ctx.fillStyle=s.bg?s.c:g;ctx.fill();ctx.restore()})}
+  else if(style==='photo'){const R=rng(seed*7+i*3+1);
+    const pal=[['#1b2a4e','#f08a5d','#ffd39a'],['#2f6db5','#8fc3ec','#e9f3fb'],['#2a1b3d','#c0497a','#f7b267'],['#05070f','#141a36','#2c3160']][i%4];
+    let g=ctx.createLinearGradient(0,0,0,H*.75);g.addColorStop(0,pal[0]);g.addColorStop(.7,pal[1]);g.addColorStop(1,pal[2]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    const sx=W*(.3+R()*.4),sy=H*.6;
+    if(i%4!==3){g=ctx.createRadialGradient(sx,sy,0,sx,sy,W*.95);g.addColorStop(0,'rgba(255,245,215,1)');g.addColorStop(.06,'rgba(255,225,170,.8)');g.addColorStop(.35,'rgba(255,190,130,.18)');g.addColorStop(1,'rgba(255,190,130,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+    else{for(let k=0;k<60;k++){ctx.fillStyle=`rgba(255,255,255,${R()*.7})`;ctx.fillRect(R()*W,R()*H*.4,1,1)}}
+    for(let L=0;L<3;L++){ctx.save();ctx.filter=`blur(${(2-L)*W*.005}px)`;const a=.35+L*.28;ctx.fillStyle=`rgba(${12+L*4},${14+L*4},${26+L*4},${a})`;
+      let x=-10;const base=H*(.62+L*.05);ctx.beginPath();ctx.moveTo(0,H);
+      while(x<W+10){const bw=W*(.05+R()*.1),bh=H*(.03+R()*.13)*(1-L*.2);ctx.lineTo(x,base-bh);ctx.lineTo(x+bw,base-bh);x+=bw}
+      ctx.lineTo(W,H);ctx.closePath();ctx.fill();
+      if(i%4===3){for(let k=0;k<50;k++){ctx.fillStyle=`rgba(255,${200+R()*55|0},140,${.4+R()*.6})`;ctx.fillRect(R()*W,base-R()*H*.12,W*.008,W*.012)}}
+      ctx.restore()}
+    g=ctx.createLinearGradient(0,H*.76,0,H);g.addColorStop(0,'#0d0f16');g.addColorStop(1,'#040507');ctx.fillStyle=g;ctx.fillRect(0,H*.76,W,H*.24);
+    const px=W*(.3+R()*.4),py=H*.77;ctx.save();ctx.fillStyle='#06070b';ctx.filter=`blur(${W*.0025}px)`;
+    ctx.beginPath();ctx.arc(px,py-H*.232,W*.043,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.moveTo(px-W*.09,py);ctx.quadraticCurveTo(px-W*.095,py-H*.15,px-W*.05,py-H*.188);ctx.quadraticCurveTo(px,py-H*.205,px+W*.05,py-H*.188);ctx.quadraticCurveTo(px+W*.095,py-H*.15,px+W*.09,py);ctx.fill();ctx.restore();
+    for(let k=0;k<9;k++){const bx=R()*W,by=R()*H*.55,br=W*(.02+R()*.05);g=ctx.createRadialGradient(bx,by,0,bx,by,br);g.addColorStop(0,'rgba(255,230,190,.22)');g.addColorStop(1,'rgba(255,230,190,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(bx,by,br,0,7);ctx.fill()}
+    g=ctx.createRadialGradient(W/2,H/2,W*.35,W/2,H/2,H*.7);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.5)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    ctx.globalAlpha=.07;for(let k=0;k<W*H/50;k++){ctx.fillStyle=R()>.5?'#000':'#fff';ctx.fillRect(R()*W,R()*H,1,1)}}
+  else if(style==='cine'){shapes.forEach(s=>{shapePath(ctx,s,W,H);ctx.fillStyle=shade(s.c,-.15);ctx.fill()});
+    ctx.globalCompositeOperation='soft-light';let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0f6e7a');g.addColorStop(1,'#e8873a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    ctx.globalCompositeOperation='source-over';g=ctx.createRadialGradient(W/2,H/2,W*.3,W/2,H/2,H*.65);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.65)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    const R=rng(seed);ctx.globalAlpha=.12;for(let k=0;k<700;k++){ctx.fillStyle=R()>.5?'#000':'#fff';ctx.fillRect(R()*W,R()*H,1,1)}}
+  ctx.restore();
+}
+function mkCanvas(cls,w){const c=document.createElement('canvas');c.width=w;c.height=Math.round(w*16/9);if(cls)c.className=cls;return c}
+
+/* ---------- script ---------- */
+function angleText(){return S.angle==='__custom'?S.custom.trim():S.angle}
+function buildLines(){
+  const a=angleText(),t=S.topic,n=S.scenes;
+  const mids=[`첫 번째, 거창하게 시작하지 마세요. 가장 작은 행동 하나면 충분해요.`,`두 번째, 매일 같은 시간에 하세요. 습관은 시간에 붙어요.`,`세 번째, 기록하세요. 눈에 보이면 계속하게 돼요.`,`네 번째, 실패한 날은 그냥 넘기세요. 다음 날 다시 하면 돼요.`,`다섯 번째, 함께할 사람을 만드세요. 혼자보다 오래 가요.`,`여섯 번째, 전날 밤에 미리 준비해두세요.`,`일곱 번째, 작은 보상을 정해두세요.`,`마지막으로, 한 달 뒤의 나를 떠올려보세요.`];
+  const L=[`${a}, 아직도 모르세요? 30초만 투자하세요.`];
+  for(let k=0;k<n-2;k++)L.push(mids[k]);
+  L.push(`${t}, 오늘부터 하나만 해보세요. 도움 됐다면 구독!`);
+  S.lines=L;S.seeds=L.map((_,k)=>k*31+5);S.caps=null;S.prompts=null;S.title='';S.imgs=[];
+}
+function capOf(line){const m=line.split(/[.,?!]/)[0];return m.length>16?m.slice(0,15)+'…':m}
+
+/* ---------- server API ---------- */
+const API={ai:false,image:false};
+async function callApi(name,body){
+  const r=await fetch('/api/'+name,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||`요청이 실패했어요 (${r.status})`);
+  return j;
+}
+function styleText(){if(S.style==='__custom')return S.styleCustom.trim();const s=STYLES.find(x=>x.id===S.style);return `${s.nm} (${s.ds})`}
+function captionOf(k){return (S.caps&&S.caps[k])||capOf(S.lines[k]||'')}
+function errNote(){if(!S.err)return '';const m=S.err;S.err='';return `<p class="sf" style="color:#ff3b30;margin:-8px 0 16px">AI 응답을 받지 못해서 샘플로 보여줘요. (${esc(m)})</p>`}
+
+/* ---------- screens ---------- */
+const $=s=>document.getElementById(s);
+const ICON={
+ check:'<svg class="check" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 7.2 13.5 15 4.5"/></svg>',
+ tick:'<span class="tick"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.3 4.8 9 10 3"/></svg></span>',
+ chev:'<svg class="chev" viewBox="0 0 8 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5 6.5 6.5l-5 5"/></svg>',
+ spark:'<svg viewBox="0 0 14 14" fill="currentColor"><path d="M7 0l1.6 4.4L13 6 8.6 7.6 7 12 5.4 7.6 1 6l4.4-1.6z"/></svg>',
+ done:'<svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="9" fill="#34c759"/><path d="M5 9.3 7.8 12 13 6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ pause:'<svg viewBox="0 0 14 14" fill="currentColor"><rect x="2" y="1" width="3.5" height="12" rx="1"/><rect x="8.5" y="1" width="3.5" height="12" rx="1"/></svg>',
+ play:'<svg viewBox="0 0 14 14" fill="currentColor"><path d="M3 1.5v11l9.5-5.5z"/></svg>',
+};
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function fontOf(id){return FONTS.find(f=>f.id===id)}
+function head(q,sub,ai=true){return`${ai?`<div class="eyebrow">${ICON.spark}AI 질문</div>`:''}<h1>${q}</h1>${sub?`<p class="lead">${sub}</p>`:''}`}
+function setNext(ok,label){const n=$('next');n.setAttribute('aria-disabled',!ok);if(label)n.textContent=label}
+
+const screens=[
+ function topic(el){
+  el.innerHTML=head('어떤 주제로 쇼츠를 만들까요?','한두 단어도 괜찮아요. 다음 화면에서 같이 구체화해요.',false)+
+  `<div class="section"><div class="field"><input type="text" id="topicIn" placeholder="예: 직장인 아침 루틴" value="${esc(S.topic)}" aria-label="주제"></div></div>
+   <div class="sh">많이 만드는 주제</div><div class="chips" style="margin:0 4px">${Object.keys(PRESETS).concat(['반려견 훈련','여행 꿀팁']).map(k=>`<button class="chip" data-k="${k}">${k}</button>`).join('')}</div>`;
+  setNext(!!S.topic.trim(),'다음');
+  const inp=$('topicIn');inp.oninput=()=>{S.topic=inp.value;setNext(!!S.topic.trim())};
+  el.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{S.topic=b.dataset.k;inp.value=S.topic;setNext(true)});
+ },
+ function angle(el){
+  const t=S.topic.trim();
+  const fallback=PRESETS[t]||[`${t} 입문자를 위한 핵심 3가지`,`${t}, 사람들이 잘 모르는 사실`,`${t} 하다가 실패한 이야기`,`1분 만에 정리하는 ${t}`];
+  let opts=S.angleCache[t];
+  if(!opts&&API.ai){
+    el.innerHTML=head('어떤 이야기를 해볼까요?',`"${esc(t)}"에 맞는 방향을 AI가 찾고 있어요.`)+`<div class="section"><div class="list">${[0,1,2,3].map(()=>`<div class="row" style="cursor:default"><span class="spin"></span><span class="t" style="color:var(--label3)">보기를 만드는 중…</span></div>`).join('')}</div></div>`;
+    setNext(false);
+    const my=S.step;
+    callApi('angles',{topic:t}).then(r=>{S.angleCache[t]=r.angles}).catch(e=>{S.angleCache[t]=fallback;S.err=e.message}).finally(()=>{if(S.step===my)render()});
+    return;
+  }
+  opts=opts||fallback;
+  if(S.angle&&S.angle!=='__custom'&&!opts.includes(S.angle))S.angle='';
+  el.innerHTML=head(`어떤 이야기를 해볼까요?`,`"${esc(t)}" 중에서 방향을 골라주세요. 구체적일수록 대본이 좋아져요.`)+errNote()+
+  `<div class="section"><div class="sh">AI 추천</div><div class="list">${opts.map(o=>`<button class="row ${S.angle===o?'sel':''}" data-v="${esc(o)}"><span class="t">${esc(o)}</span>${ICON.check}</button>`).join('')}
+   <button class="row ${S.angle==='__custom'?'sel':''}" data-v="__custom"><span class="t">직접 입력</span>${ICON.check}</button></div></div>
+   <div class="section" id="cbox" ${S.angle==='__custom'?'':'hidden'}><div class="sh">원하는 방향</div><div class="field"><input type="text" id="customIn" placeholder="예: 아침형 인간이 되는 현실적인 방법" value="${esc(S.custom)}" aria-label="직접 입력"></div></div>`;
+  const ok=()=>S.angle&&(S.angle!=='__custom'||S.custom.trim());setNext(ok());
+  const ci=$('customIn');
+  el.querySelectorAll('.row').forEach(b=>b.onclick=()=>{S.angle=b.dataset.v;el.querySelectorAll('.row').forEach(x=>x.classList.toggle('sel',x===b));$('cbox').hidden=S.angle!=='__custom';if(!$('cbox').hidden)ci.focus();setNext(ok())});
+  ci.oninput=()=>{S.custom=ci.value;setNext(ok())};
+ },
+ function length(el){
+  const L=()=>LENGTHS.find(l=>l.s===S.len);
+  el.innerHTML=head('영상 길이는 어느 정도가 좋을까요?','팁을 알려주는 영상은 30초가 가장 많이 쓰여요. 장면 수는 직접 바꿀 수 있어요.')+
+  `<div class="section"><div class="seg" role="radiogroup">${LENGTHS.map(l=>`<button role="radio" class="${S.len===l.s?'sel':''}" data-s="${l.s}">${l.s}초</button>`).join('')}</div>
+   <p class="sf" id="lenNote"></p></div>
+   <div class="section"><div class="list">
+    <div class="row" style="cursor:default"><span class="t">장면 수<span class="s" id="lenPer"></span></span>
+      <span class="stepval" id="lenScenes"></span>
+      <span class="stepper"><button id="minus" aria-label="장면 줄이기">−</button><i></i><button id="plus" aria-label="장면 늘리기">+</button></span></div>
+    <div class="row" style="cursor:default"><span class="t">대본 분량</span><span style="color:var(--label2)" id="lenChars"></span></div></div>
+   <p class="sf">장면이 많을수록 화면이 빨리 바뀌어서 속도감이 생겨요.</p></div>`;
+  const upd=()=>{const l=L();$('lenNote').innerHTML=`${l.ds}${l.s===30?' · <span class="badge">AI 추천</span>':''}`;$('lenScenes').textContent=S.scenes+'개';
+    $('lenPer').textContent=`장면당 약 ${(S.len/S.scenes).toFixed(1).replace('.0','')}초`;$('lenChars').textContent=`약 ${S.len*7}자`;
+    $('minus').disabled=S.scenes<=2;$('plus').disabled=S.scenes>=10};upd();
+  setNext(true);
+  el.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{S.len=+b.dataset.s;S.scenes=L().scenes;el.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('sel',x===b));upd()});
+  $('minus').onclick=()=>{if(S.scenes>2){S.scenes--;upd()}};
+  $('plus').onclick=()=>{if(S.scenes<10){S.scenes++;upd()}};
+ },
+ function font(el){
+  const sample=capOf(angleText());
+  el.innerHTML=head('자막 글씨체를 골라주세요','같은 문장을 글씨체마다 실제 자막처럼 써봤어요. 영상 분위기에 맞는 걸 골라보세요.')+
+  `<div class="tiles c1">${FONTS.map(f=>`<button class="tile ${S.font===f.id?'sel':''}" data-id="${f.id}"><div class="im"><div class="fontprev" style="font-family:${f.css};font-weight:${f.w};font-size:${28*(f.scale||1)}px;${FX[f.fx]}">${esc(sample)}</div>${ICON.tick}</div>
+    <div class="meta"><div><div class="nm">${f.nm}</div><div class="ds">${f.ds}</div></div><span class="fit">${f.fit}</span></div></button>`).join('')}</div>`;
+  setNext(true);
+  el.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{S.font=b.dataset.id;el.querySelectorAll('.tile').forEach(x=>x.classList.toggle('sel',x===b))});
+ },
+ function style(el){
+  el.innerHTML=head('그림체를 골라주세요','같은 장면을 그림체별로 그려봤어요. 원하는 느낌이 없으면 직접 적어주세요.')+`<div class="tiles c3" id="sg"></div>
+   <div class="section" id="sbox" style="margin-top:22px" ${S.style==='__custom'?'':'hidden'}><div class="sh">원하는 그림체</div><div class="field"><input type="text" id="styleIn" placeholder="예: 90년대 필름 카메라, 지브리 느낌" value="${esc(S.styleCustom)}" aria-label="그림체 직접 입력"></div>
+   <p class="sf">AI를 연결하면 적어주신 느낌대로 장면을 그려요.</p></div>`;
+  const ok=()=>S.style!=='__custom'||S.styleCustom.trim();setNext(ok());
+  const g=$('sg');
+  const pick=b=>{S.style=b.dataset.id;g.querySelectorAll('.tile').forEach(x=>x.classList.toggle('sel',x===b));$('sbox').hidden=S.style!=='__custom';if(!$('sbox').hidden)$('styleIn').focus();setNext(ok())};
+  STYLES.forEach(st=>{const b=document.createElement('button');b.className='tile'+(S.style===st.id?' sel':'');b.dataset.id=st.id;const im=document.createElement('div');im.className='im';const c=mkCanvas('thumb',180);im.appendChild(c);im.insertAdjacentHTML('beforeend',ICON.tick);b.appendChild(im);
+    b.insertAdjacentHTML('beforeend',`<div class="nm">${st.nm}</div><div class="ds">${st.ds}</div>`);g.appendChild(b);draw(c,st.id,0,3);b.onclick=()=>pick(b)});
+  const cb=document.createElement('button');cb.className='tile'+(S.style==='__custom'?' sel':'');cb.dataset.id='__custom';
+  cb.innerHTML=`<div class="im"><div class="addbox"><span>+</span>직접 입력</div>${ICON.tick}</div><div class="nm">직접 입력</div><div class="ds">원하는 느낌을 글로</div>`;
+  g.appendChild(cb);cb.onclick=()=>pick(cb);
+  $('styleIn').oninput=e=>{S.styleCustom=e.target.value;setNext(ok())};
+ },
+ function result(el){
+  const f=fontOf(S.font),st=S.style==='__custom'?{nm:S.styleCustom.trim()}:STYLES.find(x=>x.id===S.style);
+  if(!S.lines.length){
+    if(API.ai&&!S.loading){
+      el.innerHTML=head('대본을 쓰고 있어요',`${S.scenes}개 장면으로 나눠서 쓰는 중이에요. 10~20초 정도 걸려요.`,false)+`<div class="section"><div class="list">${Array.from({length:S.scenes},(_,k)=>`<div class="row" style="cursor:default"><span class="spin"></span><span class="t" style="color:var(--label3)">장면 ${k+1}</span></div>`).join('')}</div></div>`;
+      setNext(false,'영상 만들기');S.loading=true;const my=S.step;
+      callApi('script',{topic:S.topic.trim(),angle:angleText(),seconds:S.len,scenes:S.scenes,style:styleText()})
+        .then(r=>{S.lines=r.scenes.map(s=>s.narration);S.caps=r.scenes.map(s=>s.caption);S.prompts=r.scenes.map(s=>s.image_prompt);S.title=r.title;S.err=''})
+        .catch(e=>{S.err=e.message;buildLines()})
+        .finally(()=>{S.loading=false;S.imgs=[];S.seeds=S.lines.map((_,k)=>k*31+5);if(S.step===my)render()});
+      return;
+    }
+    if(!API.ai)buildLines();
+  }
+  el.innerHTML=head(S.title?esc(S.title):'대본과 장면이 준비됐어요','대사를 눌러 바로 고칠 수 있어요. 마음에 들지 않는 장면은 다시 그려보세요.',false)+errNote()+
+  `<div class="section"><div class="list">
+    <div class="row" style="cursor:default"><span class="t">주제</span><span style="color:var(--label2);text-align:right">${esc(angleText())}</span></div>
+    <div class="row" style="cursor:default"><span class="t">설정</span><span style="color:var(--label2);text-align:right">${S.len}초 · ${f.nm} · ${esc(st.nm)}</span></div></div></div>
+   <div class="section"><div class="sh">장면 ${S.lines.length}개</div><div class="list" id="scenes"></div>
+   <p class="sf">${API.ai?(API.image?'장면 이미지는 하나씩 차례로 만들어져요.':'이미지 AI 키가 없어서 장면은 예시 그림으로 보여줘요.'):'AI 키가 설정되지 않아 샘플 대본과 예시 그림으로 보여줘요.'}</p></div>`;
+  setNext(true,'영상 만들기');
+  const box=$('scenes');
+  S.lines.forEach((line,k)=>{const d=document.createElement('div');d.className='scene';
+    d.innerHTML=`<div class="pic"></div><div class="body"><div class="no">장면 ${k+1} · 약 ${(S.len/S.lines.length).toFixed(1).replace('.0','')}초</div><textarea id="ln${k}" aria-label="장면 ${k+1} 대사">${esc(line)}</textarea><button class="link">다시 그리기</button></div>`;
+    const c=mkCanvas('thumb',200);const pic=d.querySelector('.pic');pic.appendChild(c);
+    const cap=document.createElement('div');cap.className='cap';cap.style.fontFamily=f.css;cap.style.fontWeight=f.w;cap.style.fontSize=12*(f.scale||1)+'px';cap.textContent=captionOf(k);pic.appendChild(cap);
+    const paint=()=>{const im=S.imgs[k];if(im&&im.complete){const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height)}else draw(c,S.style,k,S.seeds[k])};
+    const spin=document.createElement('span');spin.className='spin picspin';spin.hidden=true;pic.appendChild(spin);
+    const gen=()=>{if(!API.image||!S.prompts||!S.prompts[k])return Promise.resolve();spin.hidden=false;
+      return callApi('image',{prompt:S.prompts[k],style:styleText()}).then(r=>new Promise(res=>{const im=new Image();im.onload=()=>{S.imgs[k]=im;paint();res()};im.onerror=res;im.src=r.image})).catch(e=>{S.err=e.message}).finally(()=>{spin.hidden=true})};
+    paint();
+    d.querySelector('textarea').oninput=e=>{S.lines[k]=e.target.value;if(S.caps)S.caps[k]=capOf(e.target.value);cap.textContent=captionOf(k)};
+    d.querySelector('.link').onclick=()=>{if(API.image&&S.prompts){S.imgs[k]=null;gen()}else{S.seeds[k]+=101;paint()}};
+    box.appendChild(d);d._gen=gen;d._needs=!S.imgs[k]});
+  if(API.image&&S.prompts){const q=[...box.children].filter(d=>d._needs);(async()=>{for(const d of q){if(!d.isConnected)break;await d._gen()}})()}
+ },
+ function video(el){
+  el.innerHTML=head('영상을 만들고 있어요','잠시만 기다려주세요. 자막과 음성, 장면 전환을 입히는 중이에요.',false)+
+  `<div class="prog"><div id="pb"></div></div>
+   <div id="done" hidden><div class="player"><canvas id="pv" width="360" height="640"></canvas><button class="ppbtn" id="pp" aria-label="일시정지">${ICON.pause}</button></div></div>
+   <div class="section"><div class="list">${['AI 음성 생성','자막 입히기','장면 연결과 전환 효과','9:16 영상으로 내보내기'].map(s=>`<div class="row st wait" style="cursor:default"><span class="ic"></span><span class="t">${s}</span></div>`).join('')}</div>
+   <p class="sf" id="vnote" hidden>지금은 미리보기만 볼 수 있어요. AI 음성과 영상 파일 저장은 4단계에서 붙어요.</p></div>`;
+  setNext(false,'만드는 중…');
+  const sts=[...el.querySelectorAll('.st')];let k=0,timer,raf,paused=false,t0=performance.now(),acc=0;
+  const tick=()=>{sts.forEach((s,j)=>{s.classList.toggle('wait',j>k);s.querySelector('.ic').innerHTML=j<k?ICON.done:j===k?'<span class="spin"></span>':''});$('pb').style.width=(k/sts.length*100)+'%';
+    if(k<sts.length){k++;timer=setTimeout(tick,900)}else{$('done').hidden=false;$('vnote').hidden=false;el.querySelector('h1').textContent='영상이 완성됐어요';el.querySelector('.lead').textContent='미리보기를 확인하고 저장하세요.';setNext(false,'사진 앱에 저장');play()}};
+  tick();cleanup=()=>{clearTimeout(timer);cancelAnimationFrame(raf)};
+  function play(){const cv=$('pv'),ctx=cv.getContext('2d'),f=fontOf(S.font),n=S.lines.length,per=2600;
+    const frames=S.lines.map((_,j)=>{const c=mkCanvas(null,360);if(S.imgs[j])c.getContext('2d').drawImage(S.imgs[j],0,0,360,640);else draw(c,S.style,j,S.seeds[j]);return c});
+    $('pp').onclick=()=>{paused=!paused;$('pp').innerHTML=paused?ICON.play:ICON.pause;$('pp').setAttribute('aria-label',paused?'재생':'일시정지');if(!paused)t0=performance.now()};
+    const loop=now=>{if(!paused){acc+=now-t0}t0=now;const tt=acc%(per*n),j=Math.floor(tt/per),p=(tt%per)/per;
+      ctx.save();const z=1+p*.08;ctx.translate(180,320);ctx.scale(z,z);ctx.drawImage(frames[j],-180,-320);ctx.restore();
+      if(p<.12){ctx.fillStyle=`rgba(0,0,0,${1-p/.12})`;ctx.fillRect(0,0,360,640)}
+      const txt=captionOf(j);ctx.font=`${f.w} ${Math.round(30*(f.scale||1))}px ${f.css}`;ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle='#000';ctx.strokeText(txt,180,500);ctx.fillStyle='#fff';ctx.fillText(txt,180,500);
+      ctx.fillStyle='rgba(255,255,255,.3)';ctx.fillRect(0,0,360,4);ctx.fillStyle='#fff';ctx.fillRect(0,0,360*(tt/(per*n)),4);
+      raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop)}
+ },
+];
+let cleanup=null;
+function render(){
+  if(cleanup){cleanup();cleanup=null}
+  $('navback').hidden=S.step===0;
+  $('navtitle').textContent=STEPS[S.step];
+  $('navright').textContent=`${S.step+1}/${STEPS.length}`;
+  screens[S.step]($('screen'));
+  window.scrollTo({top:0});
+}
+$('next').onclick=()=>{if($('next').getAttribute('aria-disabled')==='true')return;go(1)};
+$('navback').onclick=()=>go(-1);
+function sig(){return[S.topic,angleText(),S.len,S.scenes,styleText()].join('|')}
+function go(d){
+  const to=Math.max(0,Math.min(6,S.step+d));
+  if(to===5&&S._sig!==sig())S.lines=[];
+  S.step=to;if(S.step===5)S._sig=sig();render();
+}
+S.topic='직장인 아침 루틴';
+document.fonts&&document.fonts.ready.then(()=>{if(S.step===3)render()});
+fetch('/api/health').then(r=>r.ok?r.json():{}).then(h=>{API.ai=!!h.ai;API.image=!!h.image}).catch(()=>{}).finally(render);
+</script>
+</body>
+</html>
