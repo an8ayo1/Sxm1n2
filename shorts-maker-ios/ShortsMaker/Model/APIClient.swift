@@ -1,0 +1,98 @@
+import Observation
+import Foundation
+import UIKit
+
+/// 웹앱과 같은 서버(/api/...)를 불러요. AI 키는 서버에만 있고 앱에는 넣지 않아요.
+@MainActor
+@Observable
+final class APIClient {
+    struct Status: Decodable { var ai = false; var image = false }
+
+    struct ScriptResult: Decodable {
+        struct Scene: Decodable {
+            let narration: String
+            let caption: String
+            let imagePrompt: String
+            enum CodingKeys: String, CodingKey { case narration, caption, imagePrompt = "image_prompt" }
+        }
+        let title: String
+        let scenes: [Scene]
+    }
+
+    struct APIError: LocalizedError {
+        let message: String
+        var errorDescription: String? { message }
+    }
+
+    static let serverKey = "serverURL"
+
+    var status = Status()
+    var isChecking = false
+
+    var serverURL: String {
+        get { UserDefaults.standard.string(forKey: Self.serverKey) ?? "" }
+        set { UserDefaults.standard.set(newValue.trimmingCharacters(in: .whitespacesAndNewlines), forKey: Self.serverKey) }
+    }
+
+    var isConnected: Bool { status.ai }
+
+    private var baseURL: URL? {
+        var s = serverURL
+        guard !s.isEmpty else { return nil }
+        if !s.hasPrefix("http") { s = "https://" + s }
+        while s.hasSuffix("/") { s.removeLast() }
+        return URL(string: s)
+    }
+
+    func refreshStatus() async {
+        isChecking = true
+        defer { isChecking = false }
+        guard let base = baseURL else { status = Status(); return }
+        do {
+            var req = URLRequest(url: base.appending(path: "api/health"))
+            req.timeoutInterval = 10
+            let (data, response) = try await URLSession.shared.data(for: req)
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else { status = Status(); return }
+            status = try JSONDecoder().decode(Status.self, from: data)
+        } catch {
+            status = Status()
+        }
+    }
+
+    func angles(topic: String) async throws -> [String] {
+        struct R: Decodable { let angles: [String] }
+        let r: R = try await post("angles", ["topic": topic])
+        return r.angles
+    }
+
+    func script(topic: String, angle: String, seconds: Int, scenes: Int, style: String) async throws -> ScriptResult {
+        struct Body: Encodable { let topic: String; let angle: String; let seconds: Int; let scenes: Int; let style: String }
+        return try await post("script", Body(topic: topic, angle: angle, seconds: seconds, scenes: scenes, style: style), timeout: 90)
+    }
+
+    func image(prompt: String, style: String) async throws -> UIImage {
+        struct R: Decodable { let image: String }
+        let r: R = try await post("image", ["prompt": prompt, "style": style], timeout: 120)
+        guard let comma = r.image.firstIndex(of: ","),
+              let data = Data(base64Encoded: String(r.image[r.image.index(after: comma)...])),
+              let img = UIImage(data: data) else { throw APIError(message: "이미지를 읽지 못했어요.") }
+        return img
+    }
+
+    private func post<T: Decodable, B: Encodable>(_ name: String, _ body: B, timeout: TimeInterval = 40) async throws -> T {
+        guard let base = baseURL else { throw APIError(message: "서버 주소가 설정되지 않았어요.") }
+        var req = URLRequest(url: base.appending(path: "api/\(name)"))
+        req.httpMethod = "POST"
+        req.timeoutInterval = timeout
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try JSONEncoder().encode(body)
+        let (data, response) = try await URLSession.shared.data(for: req)
+        let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard code == 200 else {
+            struct E: Decodable { let error: String }
+            let msg = (try? JSONDecoder().decode(E.self, from: data))?.error ?? "요청이 실패했어요 (\(code))"
+            throw APIError(message: msg)
+        }
+        return try JSONDecoder().decode(T.self, from: data)
+    }
+}
