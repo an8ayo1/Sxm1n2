@@ -42,7 +42,7 @@ final class VideoExporter {
         var audio: [(URL, Double)?] = []
         for (i, scene) in project.scenes.enumerated() {
             // 서버에 AI 음성이 있으면 그걸 쓰고, 실패하면 아이폰 기본 음성으로 대신해요.
-            if api.status.voice, let ai = await aiVoice(scene.narration, index: i, api: api) {
+            if api.status.voice, let ai = await aiVoice(scene.narration, index: i, api: api, voiceID: project.voiceID) {
                 audio.append(ai)
             } else {
                 let url = tempDir.appendingPathComponent("voice\(i).caf")
@@ -89,9 +89,9 @@ final class VideoExporter {
     }
 
     /// 서버의 AI 음성(Google)으로 대사를 읽은 mp3 파일과 길이(초)를 받아요. 실패하면 nil.
-    private func aiVoice(_ text: String, index: Int, api: APIClient) async -> (URL, Double)? {
+    private func aiVoice(_ text: String, index: Int, api: APIClient, voiceID: String?) async -> (URL, Double)? {
         do {
-            let data = try await api.voice(text: text, speed: 0.95)
+            let data = try await api.voice(text: text, speed: 0.95, voiceID: voiceID)
             let url = tempDir.appendingPathComponent("voice\(index).mp3")
             try data.write(to: url)
             let seconds = try await AVURLAsset(url: url).load(.duration).seconds

@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 
 struct ResultView: View {
@@ -36,6 +37,16 @@ struct ResultView: View {
                     .padding(.bottom, 12)
                 }
 
+                if api.status.voices.count > 1 {
+                    Section {
+                        VoicePicker()
+                    } header: {
+                        Text("목소리")
+                    } footer: {
+                        Text("고른 목소리로 모든 장면의 대사를 읽어요.")
+                    }
+                }
+
                 Section {
                     ForEach($project.scenes) { $scene in
                         let index = project.scenes.firstIndex { $0.id == scene.id } ?? 0
@@ -54,6 +65,7 @@ struct ResultView: View {
             BottomButton(title: "영상 만들기", enabled: !project.isWriting && !project.scenes.isEmpty) { path.append(.video) }
         }
         .task {
+            if project.voiceID == nil { project.voiceID = api.status.voices.first?.id }
             await project.prepareScript(api: api)
             await project.drawMissingImages(api: api)
         }
@@ -63,6 +75,49 @@ struct ResultView: View {
         if !api.status.ai { return "서버가 연결되지 않아 샘플 대본과 예시 그림으로 보여줘요." }
         if !api.status.image { return "이미지 AI 키가 없어서 장면은 예시 그림으로 보여줘요." }
         return "장면 이미지는 하나씩 차례로 만들어져요."
+    }
+}
+
+/// 목소리를 고르고 짧게 들어볼 수 있어요.
+private struct VoicePicker: View {
+    @Environment(ShortsProject.self) private var project
+    @Environment(APIClient.self) private var api
+    @State private var player: AVAudioPlayer?
+    @State private var loading = false
+    @State private var failed = false
+
+    var body: some View {
+        @Bindable var project = project
+        Picker("목소리", selection: $project.voiceID) {
+            ForEach(api.status.voices) { v in Text(v.name).tag(Optional(v.id)) }
+        }
+        Button {
+            Task { await preview() }
+        } label: {
+            HStack {
+                Label("미리듣기", systemImage: "play.circle")
+                if loading { Spacer(); ProgressView() }
+            }
+        }
+        .disabled(loading)
+        if failed {
+            Text("미리듣기를 하지 못했어요. 잠시 뒤 다시 눌러 주세요.").font(.footnote).foregroundStyle(.red)
+        }
+    }
+
+    private func preview() async {
+        loading = true
+        failed = false
+        defer { loading = false }
+        do {
+            let data = try await api.voice(text: "안녕하세요. 이 목소리로 영상을 읽어 드릴게요.", speed: 0.95, voiceID: project.voiceID)
+            try? AVAudioSession.sharedInstance().setCategory(.playback)
+            let p = try AVAudioPlayer(data: data)
+            player = p
+            p.play()
+        } catch {
+            failed = true
+        }
     }
 }
 

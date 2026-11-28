@@ -24,6 +24,7 @@ final class ShortsProject {
     var fontID = "bhs"
     var styleID = "photo"
     var customStyle = ""
+    var voiceID: String?   // 고른 AI 목소리(없으면 서버 기본 목소리)
 
     var angleCache: [String: [String]] = [:]
     var title = ""

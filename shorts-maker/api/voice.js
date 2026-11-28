@@ -7,6 +7,19 @@ export const hasFish = () => !!process.env.FISH_API_KEY;
 export const hasGoogle = () => !!process.env.GOOGLE_TTS_API_KEY;
 export const hasVoice = () => hasFish() || hasGoogle();
 
+// FISH_VOICES="이름:목소리ID,이름:목소리ID" 로 고를 수 있는 목소리 목록을 만들어요. 없으면 FISH_VOICE_ID 하나만 써요.
+export function fishVoices() {
+  if (!hasFish()) return [];
+  const list = (process.env.FISH_VOICES || "")
+    .split(",")
+    .map((x) => {
+      const i = x.indexOf(":");
+      return i > 0 ? { name: x.slice(0, i).trim(), id: x.slice(i + 1).trim() } : null;
+    })
+    .filter((v) => v && v.name && v.id);
+  return list;
+}
+
 // 한국어 Chirp 3 HD 목소리. 이름은 Google 목소리 목록에 있는 것만 써요.
 export const VOICES = {
   female: "ko-KR-Chirp3-HD-Aoede",
@@ -42,7 +55,10 @@ async function googleVoice(text, body) {
 async function fishVoice(text, body) {
   const speed = Math.min(Math.max(Number(body.speed) || 1, 0.5), 2);
   const payload = { text, format: "mp3", mp3_bitrate: 128, prosody: { speed }, latency: "normal", language: "ko" };
-  if (process.env.FISH_VOICE_ID) payload.reference_id = process.env.FISH_VOICE_ID;
+  // 앱이 고른 목소리는 목록에 있는 ID일 때만 써요. 아니면 기본 목소리예요.
+  const picked = fishVoices().find((v) => v.id === body.voice);
+  const refId = picked ? picked.id : process.env.FISH_VOICE_ID;
+  if (refId) payload.reference_id = refId;
   const r = await fetch("https://api.fish.audio/v1/tts", {
     method: "POST",
     headers: {

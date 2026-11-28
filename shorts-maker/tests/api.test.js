@@ -24,7 +24,7 @@ function fakeRes() {
 test("health는 키 값 없이 연결 여부만 알려준다", () => {
   const res = fakeRes();
   health({}, res);
-  assert.deepEqual(res.body, { ai: false, image: false, voice: false });
+  assert.deepEqual(res.body, { ai: false, image: false, voice: false, voices: [] });
 });
 
 test("빈 주제는 400", async () => {
@@ -183,6 +183,30 @@ test("FISH_API_KEY가 있으면 Fish Audio를 먼저 쓰고 mp3를 base64로 돌
     delete process.env.FISH_API_KEY;
     delete process.env.GOOGLE_TTS_API_KEY;
     delete process.env.FISH_VOICE_ID;
+  }
+});
+
+test("FISH_VOICES 목록에 있는 목소리만 골라 쓰고, 모르는 ID는 기본 목소리로 바꾼다", async () => {
+  process.env.FISH_API_KEY = "fk";
+  process.env.FISH_VOICE_ID = "basic";
+  process.env.FISH_VOICES = "차분한 여자:aaa, 활기찬 남자:bbb";
+  const { makeVoice, fishVoices } = await import("../api/voice.js");
+  assert.deepEqual(fishVoices(), [{ name: "차분한 여자", id: "aaa" }, { name: "활기찬 남자", id: "bbb" }]);
+  const realFetch = globalThis.fetch;
+  const ids = [];
+  globalThis.fetch = async (_u, opts) => {
+    ids.push(JSON.parse(opts.body).reference_id);
+    return new Response(new Uint8Array(300).fill(7), { status: 200 });
+  };
+  try {
+    await makeVoice({ text: "안녕", voice: "bbb" });
+    await makeVoice({ text: "안녕", voice: "zzz" });
+    assert.deepEqual(ids, ["bbb", "basic"]);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.FISH_API_KEY;
+    delete process.env.FISH_VOICE_ID;
+    delete process.env.FISH_VOICES;
   }
 });
 

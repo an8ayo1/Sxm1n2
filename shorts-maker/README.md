@@ -32,7 +32,7 @@ shorts-maker/
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | 구체화 보기, 대본 | https://console.anthropic.com |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | 장면 이미지 (하루 무료량 안에서 무료, 먼저 사용) | https://dash.cloudflare.com → AI → Workers AI |
-| `FISH_API_KEY`, `FISH_VOICE_ID` | AI 음성 (Fish Audio, 유료 충전식이라 상업 이용 가능, 먼저 사용) | https://fish.audio |
+| `FISH_API_KEY`, `FISH_VOICE_ID`, `FISH_VOICES`(선택, `이름:ID,이름:ID`) | AI 음성 (Fish Audio, 유료 충전식이라 상업 이용 가능, 먼저 사용) | https://fish.audio |
 | `GOOGLE_TTS_API_KEY` | AI 음성 (Google Chirp 3 HD, Fish Audio가 없을 때 사용) | https://console.cloud.google.com → Cloud Text-to-Speech API |
 | `OPENAI_API_KEY` | 장면 이미지 (유료, Cloudflare가 없을 때 사용) | https://platform.openai.com |
 

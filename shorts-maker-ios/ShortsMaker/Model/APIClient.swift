@@ -9,7 +9,8 @@ final class APIClient {
     struct Status: Decodable {
         var ai = false
         var image = false
-        var voice = false   // 서버에 AI 음성(Google) 키가 있는지
+        var voice = false   // 서버에 AI 음성 키가 있는지
+        var voices: [VoiceChoice] = []   // 고를 수 있는 목소리 목록(없으면 기본 목소리 하나)
 
         init() {}
         init(from decoder: Decoder) throws {
@@ -17,8 +18,14 @@ final class APIClient {
             ai = try c.decodeIfPresent(Bool.self, forKey: .ai) ?? false
             image = try c.decodeIfPresent(Bool.self, forKey: .image) ?? false
             voice = try c.decodeIfPresent(Bool.self, forKey: .voice) ?? false
+            voices = try c.decodeIfPresent([VoiceChoice].self, forKey: .voices) ?? []
         }
-        enum CodingKeys: String, CodingKey { case ai, image, voice }
+        enum CodingKeys: String, CodingKey { case ai, image, voice, voices }
+    }
+
+    struct VoiceChoice: Decodable, Identifiable, Hashable {
+        let id: String
+        let name: String
     }
 
     struct ScriptResult: Decodable {
@@ -96,10 +103,10 @@ final class APIClient {
     }
 
     /// 대사를 AI 음성(mp3 데이터)으로 받아요.
-    func voice(text: String, speed: Double = 1.0) async throws -> Data {
-        struct Body: Encodable { let text: String; let speed: Double }
+    func voice(text: String, speed: Double = 1.0, voiceID: String? = nil) async throws -> Data {
+        struct Body: Encodable { let text: String; let speed: Double; let voice: String? }
         struct R: Decodable { let audio: String }
-        let r: R = try await post("voice", Body(text: text, speed: speed), timeout: 40)
+        let r: R = try await post("voice", Body(text: text, speed: speed, voice: voiceID), timeout: 40)
         guard let data = Data(base64Encoded: r.audio), !data.isEmpty else { throw APIError(message: "음성을 읽지 못했어요.") }
         return data
     }
