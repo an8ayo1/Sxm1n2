@@ -1,5 +1,5 @@
 // 주제, 방향, 길이, 장면 수, 그림체를 받아서 장면별 대본과 이미지 설명을 만들어요.
-import { askJson, researchTopic, handler, clean, httpError } from "./_claude.js";
+import { askJson, handler, clean, httpError } from "./_claude.js";
 
 const schema = {
   type: "object",
@@ -31,7 +31,6 @@ export async function makeScript(body) {
   const scenes = Math.min(Math.max(Math.round(Number(body.scenes) || 4), 2), 10);
   if (!topic || !angle) throw httpError(400, "주제와 방향을 먼저 골라주세요.");
 
-  const notes = await researchTopic(`${topic} - ${angle}`);
   const out = await askJson({
     system:
       "너는 조회수가 잘 나오는 유튜브 쇼츠 대본 작가야. 한국어로 쓰고, 말하듯 자연스럽게 써. " +
@@ -39,14 +38,13 @@ export async function makeScript(body) {
       "narration: 그 장면에서 읽을 대사. 한국어 기준 1초에 약 7자로 계산해 장면 길이에 맞춰. " +
       "caption: 화면에 크게 띄울 핵심 자막. 14자 이내. " +
       "image_prompt: 그 장면 이미지를 그릴 영어 설명. 세로 9:16 구도, 주어진 그림체를 반영하고, 글자나 로고는 넣지 마. " +
-      "title: 이 쇼츠의 제목. 20자 이내. " +
-      "최신 소식 메모가 있으면 네가 아는 것보다 메모를 우선해서 쓰고, 검증 중이거나 논쟁 중인 내용은 확정된 것처럼 말하지 말고 '발표했다', '검토 중이다'처럼 정확히 써.",
+      "title: 이 쇼츠의 제목. 20자 이내.",
     prompt:
       `주제: ${topic}\n방향: ${angle}\n전체 길이: ${seconds}초\n장면 수: 정확히 ${scenes}개\n` +
-      `장면당 길이: 약 ${(seconds / scenes).toFixed(1)}초\n그림체: ${style}` +
-      (notes ? `\n\n[웹 검색 메모]\n${notes}` : ""),
+      `장면당 길이: 약 ${(seconds / scenes).toFixed(1)}초\n그림체: ${style}`,
     schema,
     maxTokens: 6000,
+    search: true,
   });
 
   const list = (out.scenes || []).slice(0, scenes).map((s) => ({

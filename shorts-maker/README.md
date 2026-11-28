@@ -36,7 +36,7 @@ shorts-maker/
 키가 하나도 없어도 앱은 열려요. 그때는 샘플 대본과 예시 그림으로 흐름만 보여줘요.
 키는 코드나 채팅에 붙여넣지 말고 아래처럼 `.env` 파일이나 Vercel 설정에만 넣어주세요.
 
-웹 검색: 보기와 대본을 만들 때 Claude가 최신 소식을 먼저 검색해요(검색 1회당 약 1센트, 몇 초 더 걸려요). 끄려면 `WEB_SEARCH=off`. 검색이 실패하면 검색 없이 그대로 진행해요.
+웹 검색: 보기와 대본을 만들 때 Claude가 최신 소식이 필요한 주제라고 판단하면 스스로 웹 검색을 해요(검색 1회당 약 1센트, 그때만 몇 초~20초 더 걸려요). 끄려면 `WEB_SEARCH=off`.
 
 선택 설정: `CLAUDE_MODEL` (기본 `claude-opus-5-5`), `IMAGE_MODEL` (기본 `gpt-image-2`), `CF_IMAGE_MODEL` (기본 `@cf/black-forest-labs/flux-1-schnell`).
 

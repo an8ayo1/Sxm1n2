@@ -88,17 +88,43 @@ test("Cloudflare 무료량이 끝나면 429로 알려준다", async () => {
   }
 });
 
-test("WEB_SEARCH=off면 검색 없이 빈 메모를 돌려준다", async () => {
-  process.env.WEB_SEARCH = "off";
+test("검색 결과가 섞여도 마지막 글 블록의 JSON을 읽는다", async () => {
+  process.env.ANTHROPIC_API_KEY = "test";
+  const mod = await import("../api/_claude.js");
+  const calls = [];
+  // 첫 응답은 pause_turn, 두 번째 응답은 설명 글 + JSON 글
+  const fake = {
+    beta: { messages: { create: async (p) => {
+      calls.push(p);
+      if (calls.length === 1) return { stop_reason: "pause_turn", content: [{ type: "server_tool_use", id: "x", name: "web_search", input: {} }] };
+      return { stop_reason: "end_turn", content: [{ type: "text", text: "검색해 봤어요" }, { type: "text", text: '{"ok":true}' }] };
+    } } },
+  };
+  mod.__setClientForTest(fake);
   try {
-    const { researchTopic } = await import("../api/_claude.js");
-    assert.equal(await researchTopic("아무 주제"), "");
+    const out = await mod.askJson({ system: "s", prompt: "p", schema: { type: "object" }, search: true });
+    assert.deepEqual(out, { ok: true });
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].tools[0].name, "web_search");
+    assert.equal(calls[1].messages.at(-1).role, "assistant");
   } finally {
-    delete process.env.WEB_SEARCH;
+    mod.__setClientForTest(undefined);
+    delete process.env.ANTHROPIC_API_KEY;
   }
 });
 
-test("키가 없으면 검색 단계에서도 503을 그대로 알려준다", async () => {
-  const { researchTopic } = await import("../api/_claude.js");
-  await assert.rejects(researchTopic("아무 주제"), (e) => e.status === 503);
+test("search가 꺼져 있으면 도구를 보내지 않는다", async () => {
+  process.env.ANTHROPIC_API_KEY = "test";
+  process.env.WEB_SEARCH = "off";
+  const mod = await import("../api/_claude.js");
+  let sent;
+  mod.__setClientForTest({ beta: { messages: { create: async (p) => { sent = p; return { stop_reason: "end_turn", content: [{ type: "text", text: "{}" }] }; } } } });
+  try {
+    await mod.askJson({ system: "s", prompt: "p", schema: { type: "object" }, search: true });
+    assert.equal(sent.tools, undefined);
+  } finally {
+    mod.__setClientForTest(undefined);
+    delete process.env.ANTHROPIC_API_KEY;
+    delete process.env.WEB_SEARCH;
+  }
 });
