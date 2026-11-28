@@ -52,12 +52,14 @@ final class VideoExporter {
         onPhase(2)
 
         // 3. 장면 재료 모으기 + 프레임 그리기
+        // 고른 영상 길이에 가깝게 맞춰요. 음성이 짧으면 장면을 조금 더 보여줘요.
+        let planned = Double(project.seconds) / Double(max(project.scenes.count, 1))
         var parts: [ExportScene] = []
         for (i, _) in project.scenes.enumerated() {
             guard let cg = project.displayImage(for: i)?.cgImage else { continue }
             let spoken = audio[i]?.1 ?? 0
             parts.append(ExportScene(image: cg, overlay: overlays[i],
-                                     duration: max(spoken + 0.5, 2.2),
+                                     duration: max(spoken + 0.5, 2.2, planned * 0.85),
                                      audioURL: audio[i]?.0))
         }
         guard !parts.isEmpty else { throw ExportError.noScenes }
@@ -86,7 +88,7 @@ final class VideoExporter {
         let synth = AVSpeechSynthesizer()
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = Self.koreanVoice()
-        utterance.rate = 0.5
+        utterance.rate = 0.45   // 기본(0.5)보다 살짝 천천히 읽어요
         let box = SynthBox()
         let seconds: Double? = await withCheckedContinuation { cont in
             box.finish = { value in cont.resume(returning: value) }
