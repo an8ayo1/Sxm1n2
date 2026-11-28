@@ -34,15 +34,22 @@ final class VideoExporter {
     private let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("shorts-\(UUID().uuidString)", isDirectory: true)
 
     /// onPhase(n): n단계가 끝났다는 신호 (1 음성, 2 자막, 3 장면 이어붙이기, 4 내보내기)
-    func export(project: ShortsProject, onPhase: @escaping @MainActor (Int) -> Void) async throws -> URL {
+    func export(project: ShortsProject, api: APIClient, onPhase: @escaping @MainActor (Int) -> Void) async throws -> URL {
         guard !project.scenes.isEmpty else { throw ExportError.noScenes }
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
 
         // 1. 음성
         var audio: [(URL, Double)?] = []
+        project.voiceFellBack = false
         for (i, scene) in project.scenes.enumerated() {
-            let url = tempDir.appendingPathComponent("voice\(i).caf")
-            audio.append(await synthesize(scene.narration, to: url))
+            // 서버에 AI 음성이 있으면 그걸 쓰고, 실패하면 아이폰 기본 음성으로 대신해요.
+            if api.status.voice, let ai = await aiVoice(scene.narration, index: i, api: api, voiceID: project.voiceID) {
+                audio.append(ai)
+            } else {
+                if api.status.voice { project.voiceFellBack = true }
+                let url = tempDir.appendingPathComponent("voice\(i).caf")
+                audio.append(await synthesize(scene.narration, to: url))
+            }
         }
         onPhase(1)
 
@@ -81,6 +88,19 @@ final class VideoExporter {
             .filter { $0.language == "ko-KR" }
             .max { $0.quality.rawValue < $1.quality.rawValue }
             ?? AVSpeechSynthesisVoice(language: "ko-KR")
+    }
+
+    /// 서버의 AI 음성(Google)으로 대사를 읽은 mp3 파일과 길이(초)를 받아요. 실패하면 nil.
+    private func aiVoice(_ text: String, index: Int, api: APIClient, voiceID: String?) async -> (URL, Double)? {
+        do {
+            let data = try await api.voice(text: text, speed: 0.95, voiceID: voiceID)
+            let url = tempDir.appendingPathComponent("voice\(index).mp3")
+            try data.write(to: url)
+            let seconds = try await AVURLAsset(url: url).load(.duration).seconds
+            return seconds > 0.2 ? (url, seconds) : nil
+        } catch {
+            return nil
+        }
     }
 
     /// 대사를 읽은 음성 파일을 만들고 길이(초)를 돌려줘요. 실패하면 nil이라 그 장면은 무음이에요.

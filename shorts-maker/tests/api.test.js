@@ -6,6 +6,8 @@ delete process.env.ANTHROPIC_API_KEY;
 delete process.env.OPENAI_API_KEY;
 delete process.env.CLOUDFLARE_ACCOUNT_ID;
 delete process.env.CLOUDFLARE_API_TOKEN;
+delete process.env.GOOGLE_TTS_API_KEY;
+delete process.env.FISH_API_KEY;
 const { makeAngles } = await import("../api/angles.js");
 const { makeScript } = await import("../api/script.js");
 const { makeImage } = await import("../api/image.js");
@@ -22,7 +24,7 @@ function fakeRes() {
 test("health는 키 값 없이 연결 여부만 알려준다", () => {
   const res = fakeRes();
   health({}, res);
-  assert.deepEqual(res.body, { ai: false, image: false });
+  assert.deepEqual(res.body, { ai: false, image: false, voice: false, voices: [] });
 });
 
 test("빈 주제는 400", async () => {
@@ -126,5 +128,97 @@ test("search가 꺼져 있으면 도구를 보내지 않는다", async () => {
     mod.__setClientForTest(undefined);
     delete process.env.ANTHROPIC_API_KEY;
     delete process.env.WEB_SEARCH;
+  }
+});
+
+test("음성 키가 없으면 503", async () => {
+  const { makeVoice } = await import("../api/voice.js");
+  await assert.rejects(makeVoice({ text: "안녕하세요" }), (e) => e.status === 503);
+});
+
+test("Google 음성 요청을 보내고 base64 mp3를 돌려준다", async () => {
+  process.env.GOOGLE_TTS_API_KEY = "k";
+  const { makeVoice } = await import("../api/voice.js");
+  const realFetch = globalThis.fetch;
+  let sent;
+  globalThis.fetch = async (url, opts) => {
+    sent = { url, key: opts.headers["x-goog-api-key"], body: JSON.parse(opts.body) };
+    return new Response(JSON.stringify({ audioContent: "QUJD" }), { status: 200 });
+  };
+  try {
+    assert.deepEqual(await makeVoice({ text: "안녕하세요", voice: "male", speed: 5 }), { audio: "QUJD", format: "mp3" });
+    assert.match(sent.url, /texttospeech\.googleapis\.com\/v1\/text:synthesize/);
+    assert.equal(sent.key, "k");
+    assert.equal(sent.body.voice.name, "ko-KR-Chirp3-HD-Charon");
+    assert.equal(sent.body.audioConfig.speakingRate, 1.3);
+    await assert.rejects(makeVoice({ text: "  " }), (e) => e.status === 400);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.GOOGLE_TTS_API_KEY;
+  }
+});
+
+test("FISH_API_KEY가 있으면 Fish Audio를 먼저 쓰고 mp3를 base64로 돌려준다", async () => {
+  process.env.FISH_API_KEY = "fk";
+  process.env.GOOGLE_TTS_API_KEY = "gk";
+  process.env.FISH_VOICE_ID = "voice123";
+  const { makeVoice } = await import("../api/voice.js");
+  const realFetch = globalThis.fetch;
+  let sent;
+  globalThis.fetch = async (url, opts) => {
+    sent = { url, headers: opts.headers, body: JSON.parse(opts.body) };
+    return new Response(new Uint8Array(300).fill(7), { status: 200 });
+  };
+  try {
+    const out = await makeVoice({ text: "안녕하세요", speed: 0.95 });
+    assert.equal(out.format, "mp3");
+    assert.equal(Buffer.from(out.audio, "base64").length, 300);
+    assert.equal(sent.url, "https://api.fish.audio/v1/tts");
+    assert.equal(sent.headers.authorization, "Bearer fk");
+    assert.equal(sent.body.reference_id, "voice123");
+    assert.equal(sent.body.format, "mp3");
+    assert.equal(sent.body.prosody.speed, 0.95);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.FISH_API_KEY;
+    delete process.env.GOOGLE_TTS_API_KEY;
+    delete process.env.FISH_VOICE_ID;
+  }
+});
+
+test("FISH_VOICES 목록에 있는 목소리만 골라 쓰고, 모르는 ID는 기본 목소리로 바꾼다", async () => {
+  process.env.FISH_API_KEY = "fk";
+  process.env.FISH_VOICE_ID = "basic";
+  process.env.FISH_VOICES = "차분한 여자:aaa, 활기찬 남자:bbb";
+  const { makeVoice, fishVoices } = await import("../api/voice.js");
+  assert.deepEqual(fishVoices(), [{ name: "차분한 여자", id: "aaa" }, { name: "활기찬 남자", id: "bbb" }]);
+  const realFetch = globalThis.fetch;
+  const ids = [];
+  globalThis.fetch = async (_u, opts) => {
+    ids.push(JSON.parse(opts.body).reference_id);
+    return new Response(new Uint8Array(300).fill(7), { status: 200 });
+  };
+  try {
+    await makeVoice({ text: "안녕", voice: "bbb" });
+    await makeVoice({ text: "안녕", voice: "zzz" });
+    assert.deepEqual(ids, ["bbb", "basic"]);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.FISH_API_KEY;
+    delete process.env.FISH_VOICE_ID;
+    delete process.env.FISH_VOICES;
+  }
+});
+
+test("Fish Audio 잔액이 없으면 402로 알려준다", async () => {
+  process.env.FISH_API_KEY = "fk";
+  const { makeVoice } = await import("../api/voice.js");
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("payment required", { status: 402 });
+  try {
+    await assert.rejects(makeVoice({ text: "안녕" }), (e) => e.status === 402);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.FISH_API_KEY;
   }
 });
